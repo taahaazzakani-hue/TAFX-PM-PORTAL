@@ -168,10 +168,16 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
     refreshMe(user.id).then((u) => { if (u) { const merged = { ...user, ...u }; setUser(merged); saveSession(merged); } });
 
     // One-device enforcement: poll to see if another device took over this account.
+    //
+    // A student with multi_device set is exempt from the device half of it:
+    // they may stay signed in on a phone and a laptop at once. The flag rides
+    // along on the user row from login, and refresh_me doesn't return it, so
+    // the merge above leaves it intact. Suspension and overdue billing still
+    // sign them out — only the "another device" verdict is ignored.
     const checkSession = async () => {
       try {
         const r = await call('session_check', { user_id: user.id, session_token: user.session_token });
-        if (r && r.valid === false) {
+        if (r && r.valid === false && !(user.multi_device && r.reason === 'another_device')) {
           const msg = r.reason === 'another_device'
             ? 'You have been signed out because your account was opened on another device. Only one device can be signed in at a time.'
             : 'Your session has ended. Please sign in again.';
