@@ -34,7 +34,7 @@ const PREVIEW_LEVELS = Object.keys(PLAN_FOR_LEVEL);
 function LockedCourseCard({ course, lessons, onClick }) {
   const plan = STRIPE_PLANS[PLAN_FOR_LEVEL[course.level]];
   return (
-    <div className="course-card locked-card" onClick={onClick}>
+    <div className={`course-card locked-card lv-${course.level}`} onClick={onClick}>
       <div className="cover">
         <img className="ph" src={HERO[course.id] || TEACH1} alt="" />
         <div className="logo-badge"><img src={LOGO} alt="TA" /></div>
@@ -292,7 +292,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
               ))}
               {pmCourses.map((c) => (
                 <div key={c.id} className="nav-course">
-                  <div className={`row ${view === 'learn' && activeCourse === c.id ? 'active' : ''}`}
+                  <div className={`row lv-${c.level} ${view === 'learn' && activeCourse === c.id ? 'active' : ''}`}
                     onClick={() => { setView('learn'); setActiveCourse(c.id); setActiveVideo(null); setNavOpen(false); }}>
                     <span className={`stage-dot dot-${c.level}`} />{c.title}
                     <span className="prog-mini">{courseProgress(c.id)}%</span>
@@ -386,7 +386,7 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
             const pct = courseProgress(c.id);
             const n = lessonsIn(c.id);
             return (
-              <div className="course-card" key={c.id} onClick={() => onOpenCourse(c.id)}>
+              <div className={`course-card lv-${c.level}`} key={c.id} onClick={() => onOpenCourse(c.id)}>
                 <div className="cover">
                   <img className="ph" src={HERO[c.id] || TEACH1} alt="" />
                   <div className="logo-badge"><img src={LOGO} alt="TA" /></div>
@@ -446,7 +446,7 @@ function ResumeBlock({ user, courses, content, courseProgress, onOpen }) {
   const finishedEverything = !next && lessons.length > 0;
 
   return (
-    <section className="resume">
+    <section className={`resume lv-${course.level}`}>
       <div className="resume__where">{course.title}</div>
 
       {finishedEverything ? (
@@ -539,7 +539,7 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
             const pct = courseProgress(c.id);
             const n = lessonsIn(c.id);
             return (
-              <div className="course-card" key={c.id} onClick={() => onOpenCourse(c.id)}>
+              <div className={`course-card lv-${c.level}`} key={c.id} onClick={() => onOpenCourse(c.id)}>
                 <div className="cover">
                   <img className="ph" src={HERO[c.id] || TEACH1} alt="" />
                   <div className="logo-badge"><img src={LOGO} alt="TA" /></div>
@@ -724,7 +724,7 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
 
   return (
     <div>
-      <div className="course-hero">
+      <div className={`course-hero lv-${course?.level}`}>
         <img src={HERO[course?.id] || TEACH1} alt="" />
         <div className="inner">
           <div className="eyebrow">Stage</div>

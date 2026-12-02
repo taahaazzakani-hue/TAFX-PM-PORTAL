@@ -258,3 +258,54 @@ table.grid th { color: var(--ink-faint); }
 .course-card.locked-card .ph { filter: grayscale(1) brightness(.4) blur(1px); }
 .course-card.locked-card .body .ct { color: #8d97a8; }
 .lock-pill { border-radius: 999px; background: rgba(15,20,30,.85); backdrop-filter: blur(6px); }
+
+/* ---- Stage colour -------------------------------------------------------
+   Each mentorship stage already had a colour, but it only ever surfaced as an
+   8px dot in the sidebar. Promoting it to the course tile, that tile's
+   progress bar, the sidebar's active row and the resume rule makes the colour
+   carry information — which stage you are looking at — rather than decorate.
+
+   The five hues were re-stepped before being used at this size. The old
+   advanced (#b06a9c) and advanced 2 (#8b6fc0) sat only ΔE 8 apart, which goes
+   unnoticed on a dot but is indistinguishable as a tile accent, even with full
+   colour vision. These five clear the lightness band, the chroma floor and
+   adjacent-pair separation against this surface. Each one always appears
+   beside the stage's name in text, so colour is never the only thing carrying
+   the meaning. */
+:root { --lv: var(--gold); }
+.lv-original,     .dot-original     { --lv: #c98f28; }
+.lv-beginner,     .dot-beginner     { --lv: #23b07d; }
+.lv-intermediate, .dot-intermediate { --lv: #3b82f6; }
+.lv-advanced,     .dot-advanced     { --lv: #e84e96; }
+.lv-advanced2,    .dot-advanced2    { --lv: #9573ef; }
+
+.nav-course .stage-dot { background: var(--lv); }
+
+/* The tile wears its stage as a band across the top and in its progress fill,
+   so the dashboard grid reads as five stages rather than five grey boxes. */
+.course-card { border-top: 3px solid var(--lv); }
+.course-card:hover { border-color: var(--lv); }
+.course-card .progress-bar > span { background: var(--lv); }
+/* Completion used to repaint the bar green, which collided with the beginner
+   stage's own green — a finished beginner course and a finished intermediate
+   one would have looked identical, and so would a half-done beginner course.
+   A full bar already says complete, so the stage keeps its colour. */
+.course-card .progress-bar > .course-progress--complete { background: var(--lv); }
+.course-card.locked-card { border-top-color: var(--line); }
+
+/* One blue for every active row told you nothing. The stage's own colour as a
+   left edge and a faint wash says which stage you are in. */
+.nav-course > .row.active {
+  background: color-mix(in oklab, var(--lv) 16%, transparent);
+  color: var(--ink);
+  box-shadow: inset 2px 0 0 var(--lv);
+}
+.nav-course > .row.active .prog-mini { color: var(--ink-soft); }
+
+.resume { border-left-color: var(--lv); }
+.resume .progress-bar > span { background: var(--lv); }
+
+/* Opening a stage keeps the colour of the tile you clicked, so the page you
+   land on is recognisably the same thing. */
+.course-hero { border-bottom: 3px solid var(--lv); }
+.course-hero .progress-bar > span { background: var(--lv); }
