@@ -309,3 +309,16 @@ table.grid th { color: var(--ink-faint); }
    land on is recognisably the same thing. */
 .course-hero { border-bottom: 3px solid var(--lv); }
 .course-hero .progress-bar > span { background: var(--lv); }
+
+/* The locked tile says why it is locked, centred over its own image, instead
+   of a bare word tucked in the corner. These stages are locked behind payment
+   rather than progress, so the wording stays "Locked" — "Finish stage 3
+   first" would tell a student something untrue about how to open it. */
+.course-card.locked-card .cover { display: grid; place-items: center; }
+.course-card.locked-card .lock-pill {
+  position: relative; inset: auto; left: auto; right: auto; top: auto;
+  z-index: 4; display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 16px; letter-spacing: .01em; text-transform: none;
+  font-size: 13.5px; font-weight: 600;
+}
+.course-card.locked-card .lock-pill svg { flex: none; opacity: .75; }

@@ -17,7 +17,8 @@ import Leaderboard from './Leaderboard.jsx';
 import { StripeCheckoutModal, STRIPE_PLANS } from './StripeCheckout.jsx';
 import { WorkspaceLoading } from './PortalMotion.jsx';
 import ForexHero from './ForexHero.jsx';
-import { LivePerformance, JournalSummary, AccessSummary, HomeworkSummary, NextSession } from './HomeSummary.jsx';
+import { LivePerformance, JournalSummary, AccessSummary, HomeworkSummary, NextSession, dayStreak } from './HomeSummary.jsx';
+import { Greeting, ContinueCard, StatRow, StandingRow, nextUp } from './DashboardHome.jsx';
 
 /* Levels that show as a locked preview to students who don't own them, and
    which Stripe plan each one checks out against. Prices and labels come from
@@ -38,7 +39,13 @@ function LockedCourseCard({ course, lessons, onClick }) {
       <div className="cover">
         <img className="ph" src={HERO[course.id] || TEACH1} alt="" />
         <div className="logo-badge"><img src={LOGO} alt="TA" /></div>
-        <div className="lock-pill">Locked</div>
+        <div className="lock-pill">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <rect x="4.5" y="10" width="15" height="10" rx="2.5" fill="currentColor" />
+          </svg>
+          Locked
+        </div>
       </div>
       <div className="body">
         <div className="ct">{course.title}</div>
@@ -333,7 +340,9 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
               onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }}
               onGoJournal={() => { setView('journal'); setActiveVideo(null); }}
               onGoHomework={() => { setView('homework'); setActiveVideo(null); }}
-              onGoBookings={() => { setView('bookings'); setActiveVideo(null); }} />
+              onGoBookings={() => { setView('bookings'); setActiveVideo(null); }}
+              onGoLeaderboard={() => { setView('leaderboard'); setActiveVideo(null); }}
+              hasJournal={hasJournal} />
           )}
           {view === 'pm' && (
             <PMHome user={user} courses={pmCourses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
@@ -371,6 +380,8 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
   const [locked, setLocked] = useState(null);   // preview course the student tapped
   const [buying, setBuying] = useState(null);   // plan key the student is checking out
   const lessonsIn = (cid) => (content.videos || []).filter((v) => v.course_id === cid).length;
+  const mainIn = (cid) => (content.videos || []).filter((v) => v.course_id === cid && !v.parent_video_id);
+  const doneIn = (cid) => { const w = new Set(user.watched_videos || []); return mainIn(cid).filter((v) => w.has(v.id)).length; };
   return (
     <div>
       <ForexHero heading={<>Private Mentorship</>}>
@@ -382,9 +393,10 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
         <div className="empty"><div className="big serif">No stages yet</div><div>Your mentor hasn't assigned a mentorship stage to your account yet. Your levels will appear here once they do.</div></div>
       ) : (
         <div className="dash-grid">
-          {courses.map((c) => {
+          {courses.map((c, i) => {
             const pct = courseProgress(c.id);
-            const n = lessonsIn(c.id);
+            const n = mainIn(c.id).length;
+            const done = doneIn(c.id);
             return (
               <div className={`course-card lv-${c.level}`} key={c.id} onClick={() => onOpenCourse(c.id)}>
                 <div className="cover">
@@ -393,12 +405,13 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
                 </div>
                 <div className="body">
                   <div className="ct">{c.title}</div>
-                  <div className="cm">{n} lesson{n !== 1 ? 's' : ''}</div>
-                  <div className="cp"><div className="progress-bar" style={{ marginTop: 0 }}><span className={pct === 100 ? 'course-progress--complete' : undefined} style={{ width: `${pct}%` }} /></div></div>
-                  <div className="foot">
-                    <span className="pct">{pct}% complete</span>
-                    <span className="start">{pct > 0 ? 'Continue' : 'Start'}</span>
+                  <div className="cardfoot">
+                    <span>Stage {i + 1}</span>
+                    <span className={`cardfoot__state${done === n && n > 0 ? ' is-done' : ''}`}>
+                      {n === 0 ? 'No lessons yet' : done === n ? 'Done' : `${done} of ${n} lessons`}
+                    </span>
                   </div>
+                  <div className="cp"><div className="progress-bar" style={{ marginTop: 0 }}><span className={pct === 100 ? 'course-progress--complete' : undefined} style={{ width: `${pct}%` }} /></div></div>
                 </div>
               </div>
             );
@@ -422,63 +435,7 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
   );
 }
 
-// The first thing a returning student sees: the lesson they are up to.
-//
-// Which course they are "on" is worked out from their own progress rather than
-// from a stored pointer — the server only remembers the last video on login, so
-// a pointer would go stale the moment they watched anything. The course with
-// some progress but not all of it is the one they are working through; failing
-// that, the first course with anything left in it.
-function ResumeBlock({ user, courses, content, courseProgress, onOpen }) {
-  const watched = new Set(user.watched_videos || []);
-  const lessonsOf = (cid) => (content.videos || [])
-    .filter((v) => v.course_id === cid && !v.parent_video_id)
-    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-
-  const inProgress = courses.find((c) => { const p = courseProgress(c.id); return p > 0 && p < 100; });
-  const course = inProgress || courses.find((c) => lessonsOf(c.id).some((v) => !watched.has(v.id))) || courses[0];
-  if (!course) return null;
-
-  const lessons = lessonsOf(course.id);
-  const next = lessons.find((v) => !watched.has(v.id));
-  const done = lessons.filter((v) => watched.has(v.id)).length;
-  const pct = courseProgress(course.id);
-  const finishedEverything = !next && lessons.length > 0;
-
-  return (
-    <section className={`resume lv-${course.level}`}>
-      <div className="resume__where">{course.title}</div>
-
-      {finishedEverything ? (
-        <h1 className="resume__title">You've finished every lesson here</h1>
-      ) : next ? (
-        <h1 className="resume__title">{next.title}</h1>
-      ) : (
-        <h1 className="resume__title">Nothing to watch yet</h1>
-      )}
-
-      {next && next.description && <p className="resume__desc">{next.description}</p>}
-
-      {lessons.length > 0 && (
-        <div className="resume__progress">
-          <div className="progress-bar"><span style={{ width: `${pct}%` }} /></div>
-          <span className="resume__count">{done} of {lessons.length} lessons</span>
-        </div>
-      )}
-
-      {next && (
-        <button className="btn resume__go" onClick={() => onOpen(course.id, next)}>
-          {done > 0 ? 'Continue' : 'Start the first lesson'}
-        </button>
-      )}
-      {finishedEverything && (
-        <button className="btn ghost resume__go" onClick={() => onOpen(course.id)}>Review the lessons</button>
-      )}
-    </section>
-  );
-}
-
-function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse, onGoJournal, onGoHomework, onGoBookings }) {
+function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse, onGoJournal, onGoHomework, onGoBookings, onGoLeaderboard, hasJournal }) {
   const [q, setQ] = useState('');
   const [locked, setLocked] = useState(null);
   const [buying, setBuying] = useState(null);
@@ -489,6 +446,8 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
   const billing = user.billing;
   const dueStr = billing?.paid_until ? new Date(billing.paid_until).toLocaleDateString() : null;
   const lessonsIn = (cid) => (content.videos || []).filter((v) => v.course_id === cid).length;
+  const mainIn = (cid) => (content.videos || []).filter((v) => v.course_id === cid && !v.parent_video_id);
+  const doneIn = (cid) => { const w = new Set(user.watched_videos || []); return mainIn(cid).filter((v) => w.has(v.id)).length; };
 
   // The home page summarises the rest of the portal, so it has to read it.
   // Each panel fails on its own: a request that breaks leaves its panel out
@@ -517,9 +476,28 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
   const shown = q.trim() ? courses.filter(match) : courses;
   const shownLocked = q.trim() ? previewCourses.filter(match) : previewCourses;
 
+  // Progress across every stage the student can actually open, which is what
+  // the figures below report — not one stage's progress dressed up as all of it.
+  const watchedSet = new Set(user.watched_videos || []);
+  const up = nextUp({ courses, content, watched: watchedSet, courseProgress });
+  const allLessons = courses.flatMap((c) =>
+    (content.videos || []).filter((v) => v.course_id === c.id && !v.parent_video_id));
+  const doneAll = allLessons.filter((v) => watchedSet.has(v.id)).length;
+
   return (
     <div>
-      <AccessSummary user={user} courses={courses} extraLevels={extraLevels} billing={billing} />
+      <Greeting name={user.name} anythingLeft={doneAll < allLessons.length} />
+
+      <ContinueCard up={up} image={HERO[up?.course?.id] || TEACH1} onPlay={onOpenCourse} />
+
+      <StatRow done={doneAll} total={allLessons.length}
+        streak={journal ? dayStreak(journal) : null} hasJournal={hasJournal} />
+
+      {hasJournal && <StandingRow user={user} onOpen={onGoLeaderboard} />}
+
+      <div className="home-sec-row">
+        <h2>Your stages</h2>
+      </div>
 
       {/* Searching three courses is furniture. It earns its place once the
           list is long enough to scan badly. */}
@@ -535,9 +513,10 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
         <div className="empty"><div className="big serif">{q ? 'No matches' : 'Welcome'}</div><div>{q ? `No courses match “${q}”.` : "Your mentor hasn't assigned a stage to your account yet. Your courses will appear here once they do."}</div></div>
       ) : (
         <div className="dash-grid">
-          {shown.map((c) => {
+          {shown.map((c, i) => {
             const pct = courseProgress(c.id);
-            const n = lessonsIn(c.id);
+            const n = mainIn(c.id).length;
+            const done = doneIn(c.id);
             return (
               <div className={`course-card lv-${c.level}`} key={c.id} onClick={() => onOpenCourse(c.id)}>
                 <div className="cover">
@@ -546,12 +525,13 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
                 </div>
                 <div className="body">
                   <div className="ct">{c.title}</div>
-                  <div className="cm">{n} lesson{n !== 1 ? 's' : ''}</div>
-                  <div className="cp"><div className="progress-bar" style={{ marginTop: 0 }}><span className={pct === 100 ? 'course-progress--complete' : undefined} style={{ width: `${pct}%` }} /></div></div>
-                  <div className="foot">
-                    <span className="pct">{pct}% complete</span>
-                    <span className="start">{pct > 0 ? 'Continue' : 'Start'}</span>
+                  <div className="cardfoot">
+                    <span>Stage {i + 1}</span>
+                    <span className={`cardfoot__state${done === n && n > 0 ? ' is-done' : ''}`}>
+                      {n === 0 ? 'No lessons yet' : done === n ? 'Done' : `${done} of ${n} lessons`}
+                    </span>
                   </div>
+                  <div className="cp"><div className="progress-bar" style={{ marginTop: 0 }}><span className={pct === 100 ? 'course-progress--complete' : undefined} style={{ width: `${pct}%` }} /></div></div>
                 </div>
               </div>
             );
@@ -569,8 +549,7 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
       <div className="home-summary">
         <h2 className="home-sec">Where you are</h2>
 
-        <ResumeBlock user={user} courses={courses} content={content}
-          courseProgress={courseProgress} onOpen={onOpenCourse} />
+        <AccessSummary user={user} courses={courses} extraLevels={extraLevels} billing={billing} />
 
         <div className="home-panels">
           {journal && <LivePerformance entries={journal} onOpen={onGoJournal} />}

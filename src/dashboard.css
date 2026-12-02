@@ -1,0 +1,117 @@
+/* Student home.
+   Typographic hierarchy does the work here: one very large greeting, one
+   image-led card for the single action the page wants, then figures set large
+   enough to read at a glance with their labels kept quiet underneath. */
+
+.greet {
+  display: block;
+  font-size: clamp(34px, 5vw, 54px);
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  font-weight: 700;
+  margin: 2px 0 26px;
+}
+.greet__hi, .greet__sub { display: block; }
+.greet__sub { color: var(--ink-faint); }
+
+/* The continue card */
+.cont {
+  position: relative; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 22px;
+  min-height: 300px; display: flex; align-items: center;
+  background: var(--panel);
+}
+.cont__img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 30%;
+}
+/* Read left to right: the text sits on near-solid black and the picture is
+   left intact on the right, rather than dimming the whole image evenly. */
+.cont__shade {
+  position: absolute; inset: 0;
+  background: linear-gradient(100deg, var(--bg) 18%, rgba(5,7,11,.82) 44%, rgba(5,7,11,.15) 88%);
+}
+.cont__body { position: relative; z-index: 2; padding: 34px 36px; max-width: 560px; }
+.cont__title {
+  font-size: clamp(26px, 3.4vw, 40px); line-height: 1.1;
+  letter-spacing: -.025em; font-weight: 700; margin: 0;
+}
+.cont__desc { color: var(--ink-soft); font-size: 15px; line-height: 1.55; margin: 12px 0 0; max-width: 46ch; }
+.cont__where { color: var(--ink-faint); font-size: 13.5px; margin: 12px 0 0; }
+
+.cont__play {
+  display: inline-flex; align-items: center; gap: 16px;
+  margin-top: 24px; padding: 0; border: none; background: none;
+  color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.cont__play-dot {
+  width: 48px; height: 48px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: #2563eb; color: #fff;
+  transition: transform .16s, filter .16s;
+}
+.cont__play:hover .cont__play-dot { transform: scale(1.06); filter: brightness(1.1); }
+.cont__play:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 6px; border-radius: 6px; }
+
+.cont--done { min-height: 0; }
+.cont--done .cont__body { padding: 26px 28px; }
+
+@media (max-width: 720px) {
+  .cont { min-height: 0; }
+  .cont__shade { background: linear-gradient(180deg, rgba(5,7,11,.55) 0%, var(--bg) 62%); }
+  .cont__body { padding: 22px 20px; }
+}
+
+/* The figures */
+.statrow {
+  display: flex; flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  margin-top: 30px; padding-top: 26px;
+}
+.statrow > .stat-cell + .stat-cell { border-left: 1px solid var(--line); padding-left: 28px; }
+.stat-cell { padding-right: 28px; flex: 1 1 0; min-width: 150px; }
+.stat-cell__v {
+  font-size: 38px; font-weight: 700; letter-spacing: -.03em; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-cell__u { font-size: 17px; font-weight: 600; color: var(--ink-faint); margin-left: 6px; letter-spacing: 0; }
+.stat-cell__l { font-size: 13.5px; color: var(--ink-soft); margin-top: 10px; }
+.stat-cell__bar { margin-top: 14px; max-width: 300px; }
+
+@media (max-width: 720px) {
+  .statrow { gap: 22px 0; }
+  .stat-cell { flex: 1 1 45%; }
+  .statrow > .stat-cell + .stat-cell { border-left: none; padding-left: 0; }
+}
+
+/* Standing on the board */
+.standing {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
+  border-top: 1px solid var(--line);
+  margin-top: 26px; padding-top: 24px;
+}
+.standing__main { flex: 1; min-width: 0; }
+.standing__h { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.standing__sub { font-size: 13.5px; color: var(--ink-soft); margin: 6px 0 0; max-width: 62ch; line-height: 1.5; }
+.standing__bar { margin-top: 14px; }
+.standing__link { white-space: nowrap; flex: none; }
+
+@media (max-width: 720px) {
+  .standing { flex-direction: column; gap: 12px; }
+}
+
+/* Section heading over the stage tiles */
+.home-sec-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  margin: 34px 0 16px;
+}
+.home-sec-row h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+
+/* Stage tiles: the title sits over the foot of its own image, and the row
+   underneath carries the two facts that decide whether you open it. */
+.course-card .cardfoot {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  font-size: 13.5px; color: var(--ink-soft); margin-top: 2px;
+}
+.course-card .cardfoot__state { color: var(--ink-soft); }
+.course-card .cardfoot__state.is-done { color: var(--green); font-weight: 600; }

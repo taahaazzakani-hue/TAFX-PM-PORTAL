@@ -29,7 +29,7 @@ function aggregate(entries) {
 
 // Consecutive days up to today with at least one entry. Today not being logged
 // yet doesn't break a streak — it's only broken by a day that has passed empty.
-function dayStreak(entries) {
+export function dayStreak(entries) {
   if (!entries.length) return 0;
   const days = new Set(entries.map((e) => new Date(Number(e.trade_date || e.created_at)).toISOString().slice(0, 10)));
   let streak = 0;
