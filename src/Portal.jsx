@@ -7,7 +7,7 @@ import Journal from './Journal.jsx';
 import Homework from './Homework.jsx';
 import Bookings from './Bookings.jsx';
 import Broker from './Broker.jsx';
-import { callGates } from './api.js';
+import { callGates, callBookings } from './api.js';
 import Profile from './Profile.jsx';
 import RiskCalculator from './RiskCalculator.jsx';
 import Charts from './Charts.jsx';
@@ -17,7 +17,7 @@ import Leaderboard from './Leaderboard.jsx';
 import { StripeCheckoutModal, STRIPE_PLANS } from './StripeCheckout.jsx';
 import { WorkspaceLoading } from './PortalMotion.jsx';
 import ForexHero from './ForexHero.jsx';
-import { LivePerformance, JournalSummary, AccessSummary } from './HomeSummary.jsx';
+import { LivePerformance, JournalSummary, AccessSummary, HomeworkSummary, NextSession } from './HomeSummary.jsx';
 
 /* Levels that show as a locked preview to students who don't own them, and
    which Stripe plan each one checks out against. Prices and labels come from
@@ -331,7 +331,9 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {view === 'dashboard' && (
             <Dashboard user={user} courses={courses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
               onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }}
-              onGoJournal={() => { setView('journal'); setActiveVideo(null); }} />
+              onGoJournal={() => { setView('journal'); setActiveVideo(null); }}
+              onGoHomework={() => { setView('homework'); setActiveVideo(null); }}
+              onGoBookings={() => { setView('bookings'); setActiveVideo(null); }} />
           )}
           {view === 'pm' && (
             <PMHome user={user} courses={pmCourses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
@@ -476,24 +478,37 @@ function ResumeBlock({ user, courses, content, courseProgress, onOpen }) {
   );
 }
 
-function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse, onGoJournal }) {
+function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse, onGoJournal, onGoHomework, onGoBookings }) {
   const [q, setQ] = useState('');
   const [locked, setLocked] = useState(null);
   const [buying, setBuying] = useState(null);
   const [journal, setJournal] = useState(null);   // null until loaded, [] when empty
+  const [homework, setHomework] = useState(null);
+  const [bookings, setBookings] = useState(null);
+  const has1v1 = (user.levels || []).includes('1v1');
   const billing = user.billing;
   const dueStr = billing?.paid_until ? new Date(billing.paid_until).toLocaleDateString() : null;
   const lessonsIn = (cid) => (content.videos || []).filter((v) => v.course_id === cid).length;
 
-  // The home page summarises the journal, so it has to read it. One call, and a
-  // failure leaves the summary out rather than taking the page down with it.
+  // The home page summarises the rest of the portal, so it has to read it.
+  // Each panel fails on its own: a request that breaks leaves its panel out
+  // rather than taking the page down. Bookings are only fetched for students
+  // who have 1-to-1 access, since for everyone else the answer is always none.
   useEffect(() => {
     let live = true;
     call('journal_list', { user_id: user.id })
       .then((d) => { if (live) setJournal(Array.isArray(d?.entries) ? d.entries : []); })
       .catch(() => { if (live) setJournal([]); });
+    call('homework_list', { user_id: user.id })
+      .then((d) => { if (live) setHomework(d || {}); })
+      .catch(() => { if (live) setHomework({}); });
+    if (has1v1) {
+      callBookings('booking_list', { user_id: user.id })
+        .then((d) => { if (live) setBookings(d || {}); })
+        .catch(() => { if (live) setBookings({}); });
+    }
     return () => { live = false; };
-  }, [user.id]);
+  }, [user.id, has1v1]);
 
   // Access the student holds that has no course tile of its own.
   const extraLevels = [];
@@ -504,22 +519,7 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
 
   return (
     <div>
-      {/* The hero that used to sit here sold the course to someone who had
-          already bought it. What a student opening the portal wants is the
-          lesson they stopped at. */}
-      <ResumeBlock user={user} courses={courses} content={content}
-        courseProgress={courseProgress} onOpen={onOpenCourse} />
-
       <AccessSummary user={user} courses={courses} extraLevels={extraLevels} billing={billing} />
-
-      {journal && (
-        <div className="home-panels">
-          <LivePerformance entries={journal} onOpen={onGoJournal} />
-          <JournalSummary entries={journal} onOpen={onGoJournal} />
-        </div>
-      )}
-
-      <h2 className="home-sec">Your courses</h2>
 
       {/* Searching three courses is furniture. It earns its place once the
           list is long enough to scan badly. */}
@@ -562,6 +562,23 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
           ))}
         </div>
       )}
+
+      {/* Everything below the courses is a read on where the student stands:
+          what to carry on with, how the live account is going, what is in the
+          journal, what is owed, and when they next sit with their mentor. */}
+      <div className="home-summary">
+        <h2 className="home-sec">Where you are</h2>
+
+        <ResumeBlock user={user} courses={courses} content={content}
+          courseProgress={courseProgress} onOpen={onOpenCourse} />
+
+        <div className="home-panels">
+          {journal && <LivePerformance entries={journal} onOpen={onGoJournal} />}
+          {journal && <JournalSummary entries={journal} onOpen={onGoJournal} />}
+          {homework && <HomeworkSummary data={homework} onOpen={onGoHomework} />}
+          {has1v1 && bookings && <NextSession data={bookings} onOpen={onGoBookings} />}
+        </div>
+      </div>
 
       {locked && (
         <LockedCourseModal course={locked} onClose={() => setLocked(null)}

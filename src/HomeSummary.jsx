@@ -139,7 +139,7 @@ export function JournalSummary({ entries, onOpen }) {
           <div><dt>Backtests</dt><dd>{backN}</dd></div>
           <div>
             <dt>Last entry</dt>
-            <dd>{last.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</dd>
+            <dd className="is-date">{last.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</dd>
           </div>
         </dl>
       )}
@@ -169,5 +169,84 @@ export function AccessSummary({ user, courses, extraLevels, billing }) {
         </span>
       )}
     </p>
+  );
+}
+
+// Homework across every stage the student has. "Outstanding" counts anything
+// never submitted or sent back, because from the student's side those are the
+// same job: it still needs doing.
+export function HomeworkSummary({ data, onOpen }) {
+  const items = data?.homework || [];
+  const subs = data?.submissions || [];
+  if (!items.length) {
+    return (
+      <section className="panel">
+        <h2 className="panel__h">Homework</h2>
+        <p className="panel__empty">Nothing assigned for your stage right now.</p>
+      </section>
+    );
+  }
+  const latest = (hwId) => subs
+    .filter((x) => x.homework_id === hwId)
+    .sort((a, b) => Number(b.submitted_at) - Number(a.submitted_at))[0];
+
+  let approved = 0; let waiting = 0; let outstanding = 0;
+  for (const hw of items) {
+    const st = latest(hw.id)?.status;
+    if (st === 'approved') approved++;
+    else if (st === 'submitted') waiting++;
+    else outstanding++;
+  }
+
+  return (
+    <section className="panel">
+      <div className="panel__top">
+        <h2 className="panel__h">Homework</h2>
+        <button className="linkish" onClick={onOpen}>Open homework</button>
+      </div>
+      <dl className="jsum">
+        <div><dt>Assigned</dt><dd>{items.length}</dd></div>
+        {approved > 0 && <div><dt>Approved</dt><dd>{approved}</dd></div>}
+        {waiting > 0 && <div><dt>With mentor</dt><dd>{waiting}</dd></div>}
+        <div><dt>To do</dt><dd>{outstanding}</dd></div>
+      </dl>
+      {outstanding > 0 && (
+        <p className="panel__note">
+          {outstanding === 1 ? 'One assignment is waiting on you.' : `${outstanding} assignments are waiting on you.`}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// Only rendered for students who have 1-to-1 access, so there is no need to
+// explain the programme here — just the next session.
+export function NextSession({ data, onOpen }) {
+  const nowMs = Date.now();
+  const next = (data?.bookings || [])
+    .filter((b) => ['pending', 'approved'].includes(b.status) && Number(b.slot_at) > nowMs)
+    .sort((a, b) => Number(a.slot_at) - Number(b.slot_at))[0];
+
+  return (
+    <section className="panel">
+      <div className="panel__top">
+        <h2 className="panel__h">Your next 1-to-1</h2>
+        <button className="linkish" onClick={onOpen}>{next ? 'See the booking' : 'Book a session'}</button>
+      </div>
+      {next ? (
+        <>
+          <p className="next-when">
+            {new Date(Number(next.slot_at)).toLocaleString(undefined, {
+              weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+            })}
+          </p>
+          <p className="panel__note">
+            {next.status === 'approved' ? 'Confirmed by your mentor.' : 'Waiting for your mentor to confirm.'}
+          </p>
+        </>
+      ) : (
+        <p className="panel__empty">Nothing booked. Sessions are yours to use — pick a slot that suits you.</p>
+      )}
+    </section>
   );
 }
