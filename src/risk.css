@@ -1,0 +1,120 @@
+/* Risk calculator.
+   Written against the portal's tokens rather than fixed hex values. The old
+   version hardcoded a light palette inline — white cards, #131a24 ink — so on
+   the dark portal its heading, its account badge and all three instrument
+   labels rendered dark-on-dark and simply could not be read. */
+
+.risk { max-width: 940px; }
+
+.risk__intro { color: var(--ink-soft); font-size: 14.5px; margin: 0 0 22px; max-width: 56ch; }
+
+.risk-card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 20px;
+}
+.risk-card + .risk-card { margin-top: 14px; }
+
+.risk-label {
+  display: block; font-size: 12px; font-weight: 600;
+  color: var(--ink-faint); margin-bottom: 7px;
+}
+
+.risk input[type="number"] {
+  width: 100%; box-sizing: border-box;
+  background: var(--bg-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; font-size: 18px; font-weight: 500;
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.risk input[type="number"]:focus {
+  border-color: var(--gold); box-shadow: 0 0 0 3px rgba(59,130,246,.18);
+}
+
+/* Account badge */
+.risk-acct {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 7px 13px; border-radius: 10px;
+  background: rgba(107,159,255,.10); border: 1px solid rgba(107,159,255,.28);
+  margin-bottom: 18px; font-size: 13.5px; color: var(--ink);
+}
+.risk-acct .risk-acct__cap { color: var(--ink-faint); }
+
+/* Instrument picker */
+.risk-insts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.risk-inst {
+  padding: 14px 10px; border-radius: 12px; text-align: center; cursor: pointer;
+  background: var(--bg-2); border: 1px solid var(--line);
+  transition: border-color .15s, background .15s;
+}
+.risk-inst:hover { border-color: var(--ink-faint); }
+.risk-inst__tick { font-family: var(--mono); font-size: 17px; font-weight: 500; letter-spacing: .04em; }
+.risk-inst__name { font-size: 13px; font-weight: 600; color: var(--ink); margin-top: 6px; }
+.risk-inst__unit { font-size: 11.5px; color: var(--ink-faint); margin-top: 2px; }
+.risk-inst.is-on { background: var(--panel-2); }
+
+.risk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 720px) { .risk-two, .risk-insts { grid-template-columns: 1fr; } }
+
+/* The live rate line */
+.risk-rate__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.risk-rate__state { font-size: 12px; font-weight: 500; }
+.risk-rate__state.is-live { color: var(--green); }
+.risk-rate__state.is-wait { color: var(--ink-faint); }
+.risk-rate__state.is-off  { color: var(--red); }
+.risk-rate__note { font-size: 12px; color: var(--ink-faint); margin: 7px 0 0; }
+.risk-rate__note button {
+  background: none; border: none; padding: 0; margin-left: 6px;
+  color: var(--gold-soft); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.risk-rate__note button:hover { text-decoration: underline; }
+
+/* Risk and profit columns — a top rule carries the meaning, no gradient wash */
+.risk-side { border-top-width: 3px; border-top-style: solid; }
+.risk-side--loss { border-top-color: var(--red); }
+.risk-side--gain { border-top-color: var(--green); }
+.risk-side__h {
+  display: flex; align-items: center; gap: 9px;
+  font-weight: 600; font-size: 14.5px; margin-bottom: 15px;
+}
+.risk-side--loss .risk-side__h { color: var(--red); }
+.risk-side--gain .risk-side__h { color: var(--green); }
+.risk-side__tag {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  padding: 3px 7px; border-radius: 6px;
+}
+.risk-side--loss .risk-side__tag { background: rgba(240,113,106,.14); }
+.risk-side--gain .risk-side__tag { background: rgba(52,211,153,.14); }
+.risk-gap { height: 12px; }
+
+.risk-rows { margin-top: 15px; }
+.risk-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 9px 0; border-bottom: 1px solid var(--line);
+}
+.risk-row:last-child { border-bottom: none; }
+.risk-row__l { font-size: 13px; color: var(--ink-soft); }
+.risk-row__v {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  font-size: 16px; font-weight: 500; color: var(--ink);
+}
+.risk-row__v.is-strong { font-size: 18px; }
+
+/* Summary */
+.risk-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@media (max-width: 720px) { .risk-sum { grid-template-columns: repeat(2, 1fr); } }
+.risk-sum__cell { text-align: center; padding: 2px 6px; }
+.risk-sum__cell + .risk-sum__cell { border-left: 1px solid var(--line); }
+@media (max-width: 720px) { .risk-sum__cell + .risk-sum__cell { border-left: none; } }
+.risk-sum__v {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  font-size: 25px; font-weight: 500; line-height: 1.1;
+}
+.risk-sum__l { font-size: 12px; color: var(--ink-faint); margin-top: 6px; }
+
+.risk-warn {
+  margin-top: 14px; padding: 13px 16px; border-radius: 11px;
+  font-size: 14px; font-weight: 500;
+}
+.risk-warn--bad { background: rgba(240,113,106,.10); border: 1px solid rgba(240,113,106,.32); color: var(--red); }
+.risk-warn--warn { background: rgba(59,130,246,.10); border: 1px solid rgba(59,130,246,.30); color: var(--gold-soft); }
