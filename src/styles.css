@@ -682,3 +682,56 @@ table.grid tbody tr:hover { background: rgba(36,91,178,.05); }
   flex: 1; border: none; outline: none; background: transparent;
   font-size: 14px; color: var(--ink);
 }
+
+/* ── Home summary ──────────────────────────────────────────────────────────
+   One line of plain text for access, then two panels: how the live account is
+   going, and what is in the journal. Deliberately two panels rather than a row
+   of identical stat tiles — the figures belong to two different questions. */
+.access-line {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
+  font-size: 14px; color: var(--ink-soft); margin: 0 0 22px;
+}
+.access-line__due { color: var(--ink-faint); }
+.access-line__due.is-late { color: var(--red); font-weight: 600; }
+
+.home-panels { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-bottom: 30px; }
+@media (max-width: 820px) { .home-panels { grid-template-columns: 1fr; } }
+
+.panel {
+  border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 20px; background: var(--panel);
+}
+.panel--quiet { background: transparent; }
+.panel__top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.panel__h { font-size: 14px; font-weight: 600; color: var(--ink-soft); margin: 0; }
+.panel__empty { font-size: 14px; color: var(--ink-faint); margin: 12px 0 0; max-width: 46ch; }
+.panel__act { width: auto; margin-top: 14px; padding: 9px 16px; }
+
+.linkish {
+  background: none; border: none; padding: 0;
+  font-size: 13px; font-weight: 600; color: var(--gold-soft);
+}
+.linkish:hover { text-decoration: underline; }
+
+/* Live performance: the headline figure, the shape of it, then the two numbers
+   that qualify it. */
+.perf { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 14px; }
+.perf__pct {
+  font-family: var(--mono); font-size: 30px; font-weight: 500;
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1;
+}
+.perf__pct.is-up { color: var(--green); }
+.perf__pct.is-down { color: var(--red); }
+.perf__lead-l { font-size: 12.5px; color: var(--ink-faint); margin-top: 6px; }
+.perf__spark { flex: none; }
+.perf__figs, .jsum { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
+.perf__figs { margin-left: auto; }
+.jsum { margin-top: 14px; }
+.perf__figs dt, .jsum dt { font-size: 12px; color: var(--ink-faint); }
+.perf__figs dd, .jsum dd {
+  margin: 3px 0 0; font-family: var(--mono); font-size: 17px;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+
+.home-sec { font-size: 14px; font-weight: 600; color: var(--ink-soft); margin: 0 0 12px; }
+.panel__note { font-size: 13px; color: var(--ink-faint); margin: 14px 0 0; }

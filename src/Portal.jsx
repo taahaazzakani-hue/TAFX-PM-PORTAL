@@ -17,6 +17,7 @@ import Leaderboard from './Leaderboard.jsx';
 import { StripeCheckoutModal, STRIPE_PLANS } from './StripeCheckout.jsx';
 import { WorkspaceLoading } from './PortalMotion.jsx';
 import ForexHero from './ForexHero.jsx';
+import { LivePerformance, JournalSummary, AccessSummary } from './HomeSummary.jsx';
 
 /* Levels that show as a locked preview to students who don't own them, and
    which Stripe plan each one checks out against. Prices and labels come from
@@ -329,7 +330,8 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           <BillingNotice billing={user.billing} user={user} />
           {view === 'dashboard' && (
             <Dashboard user={user} courses={courses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
-              onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }} />
+              onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }}
+              onGoJournal={() => { setView('journal'); setActiveVideo(null); }} />
           )}
           {view === 'pm' && (
             <PMHome user={user} courses={pmCourses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
@@ -474,15 +476,28 @@ function ResumeBlock({ user, courses, content, courseProgress, onOpen }) {
   );
 }
 
-function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse }) {
+function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse, onGoJournal }) {
   const [q, setQ] = useState('');
   const [locked, setLocked] = useState(null);
   const [buying, setBuying] = useState(null);
-  const totalLessons = (content.videos || []).filter((v) => courses.some((c) => c.id === v.course_id)).length;
-  const firstName = (user.name || '').split(' ')[0];
+  const [journal, setJournal] = useState(null);   // null until loaded, [] when empty
   const billing = user.billing;
   const dueStr = billing?.paid_until ? new Date(billing.paid_until).toLocaleDateString() : null;
   const lessonsIn = (cid) => (content.videos || []).filter((v) => v.course_id === cid).length;
+
+  // The home page summarises the journal, so it has to read it. One call, and a
+  // failure leaves the summary out rather than taking the page down with it.
+  useEffect(() => {
+    let live = true;
+    call('journal_list', { user_id: user.id })
+      .then((d) => { if (live) setJournal(Array.isArray(d?.entries) ? d.entries : []); })
+      .catch(() => { if (live) setJournal([]); });
+    return () => { live = false; };
+  }, [user.id]);
+
+  // Access the student holds that has no course tile of its own.
+  const extraLevels = [];
+  if ((user.levels || []).includes('1v1')) extraLevels.push('1-to-1 mentorship');
   const match = (c) => c.title.toLowerCase().includes(q.trim().toLowerCase());
   const shown = q.trim() ? courses.filter(match) : courses;
   const shownLocked = q.trim() ? previewCourses.filter(match) : previewCourses;
@@ -495,6 +510,17 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
       <ResumeBlock user={user} courses={courses} content={content}
         courseProgress={courseProgress} onOpen={onOpenCourse} />
 
+      <AccessSummary user={user} courses={courses} extraLevels={extraLevels} billing={billing} />
+
+      {journal && (
+        <div className="home-panels">
+          <LivePerformance entries={journal} onOpen={onGoJournal} />
+          <JournalSummary entries={journal} onOpen={onGoJournal} />
+        </div>
+      )}
+
+      <h2 className="home-sec">Your courses</h2>
+
       {/* Searching three courses is furniture. It earns its place once the
           list is long enough to scan badly. */}
       {courses.length + previewCourses.length >= 8 && (
@@ -504,17 +530,6 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
         </div>
       )}
 
-      {billing?.active && (
-        <div className="strip-banner">
-          <span className="tag">Private Mentorship</span>
-          <span className="item">Exclusive curriculum</span>
-          <span className="item">1-on-1 mentor feedback</span>
-          <span className="sp" />
-          <span className="item" style={{ fontWeight: 600, color: billing.status === 'overdue' ? 'var(--red)' : 'var(--ink)' }}>
-            {billing.status === 'overdue' ? 'Payment overdue' : dueStr ? `Next payment · ${dueStr}` : `R${billing.fee}/month`}
-          </span>
-        </div>
-      )}
 
       {shown.length === 0 && shownLocked.length === 0 ? (
         <div className="empty"><div className="big serif">{q ? 'No matches' : 'Welcome'}</div><div>{q ? `No courses match “${q}”.` : "Your mentor hasn't assigned a stage to your account yet. Your courses will appear here once they do."}</div></div>
