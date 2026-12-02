@@ -329,11 +329,11 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           <BillingNotice billing={user.billing} user={user} />
           {view === 'dashboard' && (
             <Dashboard user={user} courses={courses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
-              onOpenCourse={(cid) => { setActiveCourse(cid); setView('learn'); setActiveVideo(null); }} />
+              onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }} />
           )}
           {view === 'pm' && (
             <PMHome user={user} courses={pmCourses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
-              onOpenCourse={(cid) => { setActiveCourse(cid); setView('learn'); setActiveVideo(null); }} />
+              onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }} />
           )}
           {view === 'journal' && hasJournal && <Journal user={user} confluences={content.confluences} />}
           {view === 'leaderboard' && hasJournal && <Leaderboard user={user} />}
@@ -369,8 +369,10 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
   const lessonsIn = (cid) => (content.videos || []).filter((v) => v.course_id === cid).length;
   return (
     <div>
-      <ForexHero eyebrow="TaahaFX" heading={<>Private Mentorship</>}>
-        <div className="meta">Your guided path through the stages — {courses.length} level{courses.length !== 1 ? 's' : ''} unlocked · mentored by Taaha Azzakani</div>
+      <ForexHero heading={<>Private Mentorship</>}>
+        <div className="meta">
+          {courses.length === 1 ? 'One stage is open to you' : `${courses.length} stages are open to you`}, mentored by Taaha Azzakani.
+        </div>
       </ForexHero>
       {courses.length === 0 && previewCourses.length === 0 ? (
         <div className="empty"><div className="big serif">No stages yet</div><div>Your mentor hasn't assigned a mentorship stage to your account yet. Your levels will appear here once they do.</div></div>
@@ -391,7 +393,7 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
                   <div className="cp"><div className="progress-bar" style={{ marginTop: 0 }}><span className={pct === 100 ? 'course-progress--complete' : undefined} style={{ width: `${pct}%` }} /></div></div>
                   <div className="foot">
                     <span className="pct">{pct}% complete</span>
-                    <span className="start">{pct > 0 ? 'Continue' : 'Start'} →</span>
+                    <span className="start">{pct > 0 ? 'Continue' : 'Start'}</span>
                   </div>
                 </div>
               </div>
@@ -416,6 +418,62 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
   );
 }
 
+// The first thing a returning student sees: the lesson they are up to.
+//
+// Which course they are "on" is worked out from their own progress rather than
+// from a stored pointer — the server only remembers the last video on login, so
+// a pointer would go stale the moment they watched anything. The course with
+// some progress but not all of it is the one they are working through; failing
+// that, the first course with anything left in it.
+function ResumeBlock({ user, courses, content, courseProgress, onOpen }) {
+  const watched = new Set(user.watched_videos || []);
+  const lessonsOf = (cid) => (content.videos || [])
+    .filter((v) => v.course_id === cid && !v.parent_video_id)
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+
+  const inProgress = courses.find((c) => { const p = courseProgress(c.id); return p > 0 && p < 100; });
+  const course = inProgress || courses.find((c) => lessonsOf(c.id).some((v) => !watched.has(v.id))) || courses[0];
+  if (!course) return null;
+
+  const lessons = lessonsOf(course.id);
+  const next = lessons.find((v) => !watched.has(v.id));
+  const done = lessons.filter((v) => watched.has(v.id)).length;
+  const pct = courseProgress(course.id);
+  const finishedEverything = !next && lessons.length > 0;
+
+  return (
+    <section className="resume">
+      <div className="resume__where">{course.title}</div>
+
+      {finishedEverything ? (
+        <h1 className="resume__title">You've finished every lesson here</h1>
+      ) : next ? (
+        <h1 className="resume__title">{next.title}</h1>
+      ) : (
+        <h1 className="resume__title">Nothing to watch yet</h1>
+      )}
+
+      {next && next.description && <p className="resume__desc">{next.description}</p>}
+
+      {lessons.length > 0 && (
+        <div className="resume__progress">
+          <div className="progress-bar"><span style={{ width: `${pct}%` }} /></div>
+          <span className="resume__count">{done} of {lessons.length} lessons</span>
+        </div>
+      )}
+
+      {next && (
+        <button className="btn resume__go" onClick={() => onOpen(course.id, next)}>
+          {done > 0 ? 'Continue' : 'Start the first lesson'}
+        </button>
+      )}
+      {finishedEverything && (
+        <button className="btn ghost resume__go" onClick={() => onOpen(course.id)}>Review the lessons</button>
+      )}
+    </section>
+  );
+}
+
 function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse }) {
   const [q, setQ] = useState('');
   const [locked, setLocked] = useState(null);
@@ -431,15 +489,20 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
 
   return (
     <div>
-      <ForexHero eyebrow="TaahaFX — Private Mentorship" heading={<>Everything you need to trade forex{firstName ? `, ${firstName}` : ''}.</>}>
-        <div className="meta">{courses.length} course{courses.length !== 1 ? 's' : ''} unlocked · {totalLessons} lessons · mentored by Taaha Azzakani</div>
-      </ForexHero>
+      {/* The hero that used to sit here sold the course to someone who had
+          already bought it. What a student opening the portal wants is the
+          lesson they stopped at. */}
+      <ResumeBlock user={user} courses={courses} content={content}
+        courseProgress={courseProgress} onOpen={onOpenCourse} />
 
-      <div className="course-search" style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,.85)', border: '1px solid var(--line)', borderRadius: 999, padding: '11px 18px', marginBottom: 18, boxShadow: 'var(--shadow)', color: 'var(--ink-faint)' }}>
-        <IcSearch />
-        <input className="course-search__input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search courses…"
-          style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--ink)' }} />
-      </div>
+      {/* Searching three courses is furniture. It earns its place once the
+          list is long enough to scan badly. */}
+      {courses.length + previewCourses.length >= 8 && (
+        <div className="course-search">
+          <IcSearch />
+          <input className="course-search__input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search courses…" />
+        </div>
+      )}
 
       {billing?.active && (
         <div className="strip-banner">
@@ -472,7 +535,7 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
                   <div className="cp"><div className="progress-bar" style={{ marginTop: 0 }}><span className={pct === 100 ? 'course-progress--complete' : undefined} style={{ width: `${pct}%` }} /></div></div>
                   <div className="foot">
                     <span className="pct">{pct}% complete</span>
-                    <span className="start">{pct > 0 ? 'Continue' : 'Start'} →</span>
+                    <span className="start">{pct > 0 ? 'Continue' : 'Start'}</span>
                   </div>
                 </div>
               </div>

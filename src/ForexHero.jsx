@@ -79,9 +79,14 @@ export default function ForexHero({ eyebrow, heading, description, children, log
         {description && <p className="forex-hero__desc">{description}</p>}
         {children}
       </div>
-      <div className="forex-hero__foot">
-        <span className="forex-hero__label">{failed ? 'Video could not load. Please reload to retry.' : 'TaahaFX mentorship · training footage'}</span>
-      </div>
+      {/* Only speaks up when the video didn't load. It used to carry a standing
+          "TaahaFX mentorship · training footage" caption, which told a student
+          nothing they couldn't see and read as stock page furniture. */}
+      {failed && (
+        <div className="forex-hero__foot">
+          <span className="forex-hero__label">Video could not load. Please reload to retry.</span>
+        </div>
+      )}
     </section>
   );
 }

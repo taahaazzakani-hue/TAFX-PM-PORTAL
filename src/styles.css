@@ -139,14 +139,15 @@ input, textarea, select { font-family: inherit; }
 }
 .sb-head { padding: 22px 22px 16px; border-bottom: 1px solid var(--line); }
 .sb-head img { width: 54px; }
-.sb-head .sub { font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: var(--gold-soft); margin-top: 8px; }
+.sb-head .sub { font-size: 12px; letter-spacing: .01em; color: var(--ink-faint); margin-top: 6px; }
 .sb-body { padding: 14px; flex: 1; }
-.sb-section-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-faint); padding: 16px 12px 8px; }
+.sb-section-label { font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--ink-faint); padding: 18px 12px 8px; }
 
 .nav-course { margin-bottom: 4px; }
 .nav-course > .row {
   display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px;
   color: var(--ink-soft); font-size: 14px; font-weight: 500; transition: background .12s, color .12s; user-select: none; cursor: pointer;
+  white-space: nowrap;
 }
 .nav-course > .row:hover { background: rgba(19,26,36,.05); color: var(--ink); }
 .nav-course > .row.active { background: var(--ink); color: #fff; box-shadow: 0 6px 18px rgba(19,26,36,.22); }
@@ -361,7 +362,7 @@ table.grid td { padding: 12px; border-bottom: 1px solid var(--line); vertical-al
   overflow: hidden; cursor: pointer; box-shadow: var(--shadow);
   transition: transform .18s, box-shadow .18s; display: flex; flex-direction: column;
 }
-.course-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.course-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .course-card .cover {
   position: relative; aspect-ratio: 16/9.4; background: #0d1320; display: flex; align-items: center; justify-content: center;
 }
@@ -556,7 +557,7 @@ h1, h2, h3 { letter-spacing: -.01em; }
 }
 
 /* Buttons & fields */
-.btn { background: linear-gradient(180deg, #2f6bc4, #1d4e9b); border-radius: 11px; box-shadow: 0 8px 20px rgba(36,91,178,.28); }
+.btn { background: linear-gradient(180deg, #2f6bc4, #1d4e9b); border-radius: 11px; }
 .btn.ghost { background: transparent; box-shadow: none; }
 .field input:focus { box-shadow: 0 0 0 4px rgba(36,91,178,.15); }
 
@@ -566,11 +567,11 @@ h1, h2, h3 { letter-spacing: -.01em; }
 .sb-brand { display: flex; align-items: center; gap: 12px; }
 .sb-brand img { width: 40px; background: #fff; border-radius: 11px; padding: 4px; }
 .sb-brand .t { font-family: var(--serif); font-size: 24px; color: #fff; line-height: 1; }
-.sb-brand .s { font-family: var(--mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: #8ab6ff; margin-top: 4px; }
+.sb-brand .s { font-size: 12px; color: var(--ink-faint); margin-top: 3px; }
 .sb-section-label { font-family: var(--mono); color: #6f86a3; }
 .nav-course > .row { color: #b5c5da; }
 .nav-course > .row:hover { background: rgba(255,255,255,.07); color: #fff; }
-.nav-course > .row.active { background: #245bb2; color: #fff; box-shadow: 0 8px 22px rgba(36,91,178,.45); }
+.nav-course > .row.active { background: #245bb2; color: #fff; }
 .nav-course .prog-mini { color: #7f95b1; }
 .sb-foot { border-top: 1px solid rgba(255,255,255,.08); }
 .user-chip .meta .n { color: #fff; }
@@ -597,7 +598,7 @@ h1, h2, h3 { letter-spacing: -.01em; }
 
 /* Cards */
 .course-card { border-radius: 20px; }
-.course-card:hover { transform: translateY(-5px); }
+.course-card:hover { transform: translateY(-2px); }
 .course-card .cover { aspect-ratio: 16/10; }
 .course-card .cover img.ph { opacity: .5; }
 .course-card .body .ct { font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: 0; }
@@ -620,10 +621,11 @@ table.grid tbody tr:hover { background: rgba(36,91,178,.05); }
 }
 .comment-mark { border-radius: 50%; }
 
-/* Motion: reveal on content items; page transition on wrapper only */
-.reveal-target { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.2,1); }
-.reveal-target.is-visible { opacity: 1; transform: none; }
-.course-card.reveal-target.is-visible:hover { transform: translateY(-5px); }
+/* Motion: page transition on the wrapper only.
+   Cards used to fade and slide up as they scrolled into view. It is the most
+   recognisable generated-page effect there is, and it withholds the content a
+   student came for until an animation has finished, every single time. */
+.reveal-target, .reveal-target.is-visible { opacity: 1; transform: none; transition: none; }
 .content { animation: pageFade .35s ease both; }
 @keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
@@ -631,4 +633,52 @@ table.grid tbody tr:hover { background: rgba(36,91,178,.05); }
   .course-card:hover, .course-card.reveal-target.is-visible:hover { transform: none; }
   .content, .auth-visual img.bg { animation: none; transform: none; }
   * { scroll-behavior: auto !important; }
+}
+
+/* ── Resume block ──────────────────────────────────────────────────────────
+   Replaces the marketing hero on the student's home. Deliberately not another
+   rounded tile with a cover image: the lesson title is the content, so it gets
+   the display size, and a single rule on the left marks this as the one thing
+   to act on. */
+.resume {
+  border-left: 3px solid var(--gold);
+  padding: 4px 0 4px 20px;
+  margin: 2px 0 30px;
+}
+.resume__where {
+  font-size: 13px; font-weight: 600; color: var(--ink-faint);
+  margin-bottom: 7px;
+}
+.resume__title {
+  font-size: 32px; line-height: 1.15; letter-spacing: -.02em;
+  font-weight: 700; color: var(--ink); margin: 0;
+  max-width: 22ch;
+}
+.resume__desc {
+  color: var(--ink-soft); font-size: 15px; margin-top: 10px; max-width: 58ch;
+}
+.resume__progress {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 18px; max-width: 420px;
+}
+.resume__progress .progress-bar { flex: 1; margin-top: 0; }
+.resume__count { font-size: 13px; color: var(--ink-faint); white-space: nowrap; }
+.resume__go { margin-top: 18px; width: auto; padding-left: 26px; padding-right: 26px; }
+@media (max-width: 640px) {
+  .resume { padding-left: 15px; margin-bottom: 24px; }
+  .resume__title { font-size: 25px; }
+  .resume__go { width: 100%; }
+}
+
+/* The search box only appears on long course lists now, so it no longer needs
+   to be styled inline at the call site. */
+.course-search {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 11px 16px; margin-bottom: 16px;
+  color: var(--ink-faint);
+}
+.course-search__input {
+  flex: 1; border: none; outline: none; background: transparent;
+  font-size: 14px; color: var(--ink);
 }
