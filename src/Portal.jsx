@@ -19,6 +19,8 @@ import { WorkspaceLoading } from './PortalMotion.jsx';
 import ForexHero from './ForexHero.jsx';
 import { LivePerformance, JournalSummary, AccessSummary, HomeworkSummary, NextSession, dayStreak } from './HomeSummary.jsx';
 import { Greeting, ContinueCard, StatRow, StandingRow, nextUp } from './DashboardHome.jsx';
+import { lessonPlace, nextLesson } from './lessonPlace.js';
+import './lesson.css';
 
 /* Levels that show as a locked preview to students who don't own them, and
    which Stripe plan each one checks out against. Prices and labels come from
@@ -363,6 +365,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
             ) : activeVideo ? (
               <VideoView video={activeVideo}
                 resources={(content.resources || []).filter((r) => r.section_id === activeVideo.section_id)}
+                sections={courseSections} videos={courseVideos} watched={watched} onOpen={setActiveVideo}
                 done={watched.has(activeVideo.id)} onBack={() => setActiveVideo(null)} onToggle={() => toggleWatched(activeVideo.id)} />
             ) : (
               <CourseView course={course} sections={courseSections} videos={courseVideos} gate={gate} onGoHomework={() => setView('homework')}
@@ -725,55 +728,152 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
   );
 }
 
-function VideoView({ video, resources, done, onBack, onToggle }) {
+function LessonCheck({ state }) {
+  // done | current | todo — the shape differs as well as the colour, so the
+  // list still reads for a student who cannot tell green from blue.
+  if (state === 'done') {
+    return (
+      <svg className="ll__ico is-done" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="currentColor" />
+        <path d="M7 12.4l3.2 3.2L17 8.8" fill="none" stroke="#06110c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (state === 'current') {
+    return (
+      <svg className="ll__ico is-current" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="M7 12.4l3.2 3.2L17 8.8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="ll__ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
+const DownIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+    <path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+function VideoView({ video, resources, done, onBack, onToggle, sections = [], videos = [], watched, onOpen }) {
   const isPdfLesson = (video.lesson_type || 'video') === 'pdf';
   const lib = video.bunny_library_id, vid = video.bunny_video_id;
   const embed = lib && vid ? `https://iframe.mediadelivery.net/embed/${lib}/${vid}?autoplay=false&preload=true&responsive=true` : null;
+
+  const place = lessonPlace(video, sections, videos) || { siblings: [] };
+  const next = nextLesson(video, sections, videos);
+  const list = place.siblings;
+  const doneN = watched ? list.filter((v) => watched.has(v.id)).length : 0;
+  const pct = list.length ? Math.round((doneN / list.length) * 100) : 0;
+
+  const files = [
+    ...(!isPdfLesson && video.pdf_url ? [{ url: video.pdf_url, name: video.pdf_name || 'Lesson notes' }] : []),
+    ...resources.map((r) => ({ url: r.pdf_url, name: r.title })),
+  ];
+
   return (
-    <div className="player-wrap">
-      <button className="back-link" onClick={onBack}>← Back to lessons</button>
+    <div className="lesson">
+      <div className="lesson__main">
+        <nav className="crumb">
+          <button onClick={onBack}>Course</button>
+          <span aria-hidden="true">/</span>
+          <span className="crumb__here">{place.sectionTitle || video.title}</span>
+        </nav>
 
-      {isPdfLesson ? (
-        /* PDF lesson — the document IS the lesson, shown full-screen */
-        video.pdf_url ? (
-          <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--line)', background: 'var(--panel-2)', boxShadow: 'var(--shadow)' }}>
-            <object data={video.pdf_url} type="application/pdf" style={{ width: '100%', height: '78vh', display: 'block' }}>
-              <iframe src={`${video.pdf_url}#view=FitH`} title={video.title} style={{ width: '100%', height: '78vh', border: 'none' }} />
-            </object>
-          </div>
-        ) : (
-          <div className="empty"><div className="big serif">Document unavailable</div><div>This lesson hasn't had its PDF uploaded yet.</div></div>
-        )
-      ) : (
-        <div className="video-frame">
-          {embed ? (
-            <iframe src={embed} loading="lazy" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;fullscreen" allowFullScreen />
-          ) : (
-            <div className="empty" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <div className="big serif">Video unavailable</div><div>This lesson hasn't been linked to a video yet.</div>
+        {isPdfLesson ? (
+          video.pdf_url ? (
+            <div className="lesson__pdf">
+              <object data={video.pdf_url} type="application/pdf">
+                <iframe src={`${video.pdf_url}#view=FitH`} title={video.title} />
+              </object>
             </div>
-          )}
-        </div>
-      )}
+          ) : (
+            <div className="empty"><div className="big serif">Document unavailable</div><div>This lesson hasn't had its PDF uploaded yet.</div></div>
+          )
+        ) : (
+          <div className="video-frame">
+            {embed ? (
+              <iframe src={embed} loading="lazy" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;fullscreen" allowFullScreen />
+            ) : (
+              <div className="empty" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                <div className="big serif">Video unavailable</div><div>This lesson hasn't been linked to a video yet.</div>
+              </div>
+            )}
+          </div>
+        )}
 
-      <div className="toolbar">
-        <button className={`mark-btn ${done ? 'done' : ''}`} onClick={onToggle}>{done ? '✓ Completed' : 'Mark as complete'}</button>
-        {isPdfLesson
-          ? (video.pdf_url && <a href={video.pdf_url} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--gold-soft)' }}>Open full screen / download ↗</a>)
-          : <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Speed (1.5× / 2×) and quality are in the player's gear icon.</span>}
+        <h1 className="lesson__title">{video.title}</h1>
+        {(place.moduleNo || place.lessonNo) && (
+          <p className="lesson__where">
+            {place.moduleNo ? `Module ${place.moduleNo}` : place.sectionTitle}
+            {place.lessonNo ? `, lesson ${place.lessonNo}` : ''}
+          </p>
+        )}
+        {video.description && <p className="lesson__desc">{video.description}</p>}
+
+        <div className="lesson__acts">
+          {done ? (
+            <>
+              <span className="act act--done"><span aria-hidden="true">✓</span> Done</span>
+              <button className="act" onClick={onToggle}>Mark as not done</button>
+            </>
+          ) : (
+            <button className="act act--mark" onClick={onToggle}>Mark as done</button>
+          )}
+          {next && <button className="act act--next" onClick={() => onOpen(next)}>Next lesson</button>}
+        </div>
+
+        {files.length > 0 && (
+          <div className="lesson__files">
+            {files.map((f) => (
+              <a className="act act--file" key={f.url} href={f.url} target="_blank" rel="noreferrer">
+                <DownIcon /> Download {f.name}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {/* Speed and quality live in the player's own gear menu. The video is
+            served from Bunny in a cross-origin iframe, so a speed control out
+            here could not actually drive playback — a button that looks like
+            it works and doesn't is worse than this sentence. */}
+        {!isPdfLesson && embed && (
+          <p className="lesson__hint">Playback speed and quality are in the player's gear icon.</p>
+        )}
       </div>
-      <h1 className="player-title serif">{video.title}</h1>
-      {video.description && <p className="player-desc">{video.description}</p>}
-      {!isPdfLesson && video.pdf_url && (
-        <a className="resource-card" href={video.pdf_url} target="_blank" rel="noreferrer">
-          <div className="ico">PDF</div><div><div className="rn">{video.pdf_name || 'Lesson notes'}</div><div className="rs">PDF · tap to open</div></div>
-        </a>
+
+      {list.length > 0 && (
+        <aside className="lesson__side">
+          <h2 className="lside__h">{place.sectionTitle || 'Lessons'}</h2>
+          <p className="lside__sub">{doneN} of {list.length} done</p>
+          <div className="progress-bar lside__bar">
+            <span className={pct === 100 ? 'course-progress--complete' : undefined} style={{ width: `${pct}%` }} />
+          </div>
+          <ul className="lside__list">
+            {list.map((v) => {
+              const isHere = v.id === video.id;
+              const isDone = watched ? watched.has(v.id) : false;
+              return (
+                <li key={v.id}>
+                  <button
+                    className={`ll${isHere ? ' is-here' : ''}`}
+                    onClick={() => !isHere && onOpen(v)}
+                    aria-current={isHere ? 'true' : undefined}
+                  >
+                    <LessonCheck state={isHere ? 'current' : isDone ? 'done' : 'todo'} />
+                    <span className="ll__t">{v.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
       )}
-      {resources.map((r) => (
-        <a className="resource-card" key={r.id} href={r.pdf_url} target="_blank" rel="noreferrer">
-          <div className="ico">PDF</div><div><div className="rn">{r.title}</div><div className="rs">Section notes · tap to open</div></div>
-        </a>
-      ))}
     </div>
   );
 }

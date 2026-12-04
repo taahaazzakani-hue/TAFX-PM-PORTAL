@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { call } from './api.js';
+import { lessonPlace, byOrder } from './lessonPlace.js';
 import './dashboard.css';
 
 // The student's home, shaped to answer three things on sight: what to play
@@ -12,7 +13,6 @@ import './dashboard.css';
 // is a decision about what each stage is worth, which is the mentor's to make
 // and not this file's — the standing line reports the real rank instead.
 
-const byOrder = (a, b) => (a.sort_order || 0) - (b.sort_order || 0);
 const firstName = (n) => (n || '').trim().split(/\s+/)[0] || 'there';
 
 // The lesson to carry on with, and where it sits. A stage already under way
@@ -32,23 +32,15 @@ export function nextUp({ courses, content, watched, courseProgress }) {
   const video = all.find((v) => !watched.has(v.id)) || null;
   if (!video) return { course, video: null, done: all.length, total: all.length };
 
-  // A lesson can sit in a subfolder, so walk up for the module it belongs to.
-  // The guard is for a parent chain that loops back on itself — bad data
-  // shouldn't hang the page a student is waiting on.
-  const topLevel = sections.filter((s) => s.course_id === course.id && !s.parent_id).sort(byOrder);
-  let s = sections.find((x) => x.id === video.section_id);
-  for (let hops = 0; s && s.parent_id && hops < 20; hops++) s = sections.find((x) => x.id === s.parent_id);
-
-  const moduleNo = s ? topLevel.findIndex((x) => x.id === s.id) + 1 : 0;
-  const inModule = videos
-    .filter((v) => v.section_id === video.section_id && !v.parent_video_id).sort(byOrder);
-  const lessonNo = inModule.findIndex((v) => v.id === video.id) + 1;
+  // Module and lesson numbers come from the shared helper, so this page and
+  // the lesson page always agree about which lesson is "lesson 7".
+  const place = lessonPlace(video, sections, videos) || {};
 
   return {
     course,
     video,
-    moduleNo: moduleNo > 0 ? moduleNo : null,
-    lessonNo: lessonNo > 0 ? lessonNo : null,
+    moduleNo: place.moduleNo || null,
+    lessonNo: place.lessonNo || null,
     done: all.filter((v) => watched.has(v.id)).length,
     total: all.length,
   };
