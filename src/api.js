@@ -10,6 +10,7 @@ const INTEREST_API = `${SUPABASE_URL}/functions/v1/pm-interest`;
 const GATES_API = `${SUPABASE_URL}/functions/v1/pm-gates`;
 const SUBS_API = `${SUPABASE_URL}/functions/v1/pm-subs`;
 const WATCHLIST_API = `${SUPABASE_URL}/functions/v1/pm-watchlist`;
+const TIMED_API = `${SUPABASE_URL}/functions/v1/pm-timed`;
 
 // NOTE: Online payment gateways (PayFast/Paystack) were removed. Subscriptions
 // are paid manually by EFT to the mentor; see payinfo.js for the details shown
@@ -50,6 +51,13 @@ export async function callSubs(action, body = {}) {
 // login path down with it.
 export async function callWatchlist(action, body = {}) {
   return post(WATCHLIST_API, action, body);
+}
+
+// The TA Timed Ranges backtest book. Its own function so these entries never
+// touch pm_journal — they must not count toward the TA Model backtest gate or
+// the effort leaderboard, which measure something else.
+export async function callTimed(action, body = {}) {
+  return post(TIMED_API, action, body);
 }
 
 async function post(url, action, body) {

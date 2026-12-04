@@ -1,0 +1,98 @@
+/* TA Timed Ranges backtest book. */
+
+.tr__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 20px; flex-wrap: wrap; margin-bottom: 22px;
+}
+.tr__h { font-size: clamp(24px, 2.4vw, 34px); font-weight: 700; letter-spacing: -.025em; margin: 0; }
+.tr__sub { color: var(--ink-soft); font-size: 14.5px; margin: 8px 0 0; }
+.tr__head .btn { width: auto; flex: none; }
+
+.tr__won {
+  border: 1px solid rgba(52,211,153,.4); background: rgba(52,211,153,.09);
+  color: var(--green); border-radius: 12px; padding: 14px 18px;
+  font-size: 14.5px; margin-bottom: 20px;
+}
+.tr__won strong { color: var(--green); }
+
+.tr__stats {
+  display: flex; flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding-top: 20px; margin-bottom: 24px;
+}
+.tr__stat { flex: 1 1 0; min-width: 160px; padding-right: 24px; }
+.tr__stat + .tr__stat { border-left: 1px solid var(--line); padding-left: 24px; }
+.tr__stat-v {
+  font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tr__stat-v--date { font-size: 21px; letter-spacing: -.02em; }
+.tr__stat-u { font-size: 16px; color: var(--ink-faint); font-weight: 600; }
+.tr__stat-l { font-size: 13px; color: var(--ink-soft); margin-top: 9px; }
+
+/* Twelve columns, one per month. Bars are relative to the busiest month, so
+   this shows shape and gaps — not a percentage of a total nobody knows. */
+.tr__year {
+  display: grid; grid-template-columns: repeat(12, 1fr);
+  gap: 8px; align-items: end; margin-bottom: 12px;
+}
+.tr__mo { text-align: center; }
+.tr__mo-bar {
+  height: 72px; display: flex; align-items: flex-end; justify-content: center;
+  background: var(--bg-2); border-radius: 7px; overflow: hidden;
+}
+.tr__mo-bar > span {
+  display: block; width: 100%; background: var(--gold);
+  border-radius: 7px 7px 0 0; min-height: 3px;
+}
+.tr__mo-bar > span.is-empty { background: transparent; min-height: 0; }
+.tr__mo-n { font-size: 12.5px; font-weight: 600; margin-top: 7px; font-variant-numeric: tabular-nums; }
+.tr__mo-l { font-size: 11.5px; color: var(--ink-faint); margin-top: 2px; }
+
+.tr__note { font-size: 13px; color: var(--ink-faint); margin: 0 0 26px; max-width: 70ch; line-height: 1.5; }
+
+.tr__list { display: flex; flex-direction: column; gap: 9px; }
+.tre {
+  display: flex; align-items: center; gap: 16px; width: 100%; text-align: left;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 13px;
+  padding: 14px 16px; cursor: pointer; font-family: inherit; color: var(--ink);
+  transition: border-color .15s, background .15s;
+}
+.tre:hover { border-color: var(--ink-faint); background: var(--panel-2); }
+.tre__date { font-size: 14px; font-weight: 600; flex: none; min-width: 190px; }
+.tre__mid { display: flex; flex-wrap: wrap; gap: 7px; flex: 1; min-width: 0; }
+.tre__chip {
+  font-size: 12px; padding: 4px 10px; border-radius: 999px;
+  background: var(--bg-2); color: var(--ink-soft); border: 1px solid var(--line);
+}
+.tre__chip--win { color: var(--green); border-color: rgba(52,211,153,.35); }
+.tre__chip--stopped { color: var(--red); border-color: rgba(240,113,106,.35); }
+.tre__shot { width: 58px; height: 38px; object-fit: cover; border-radius: 7px; border: 1px solid var(--line); flex: none; }
+
+@media (max-width: 720px) {
+  .tr__year { grid-template-columns: repeat(6, 1fr); gap: 7px 6px; }
+  .tre { flex-wrap: wrap; }
+  .tre__date { min-width: 0; }
+}
+
+/* Entry form */
+.tr-modal { max-width: 640px; }
+.tr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 560px) { .tr-two { grid-template-columns: 1fr; } }
+
+.tr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.tr-chip {
+  padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel);
+  color: var(--ink-soft); font-size: 13px; font-weight: 500; font-family: inherit;
+}
+.tr-chip:hover { border-color: var(--ink-faint); color: var(--ink); }
+.tr-chip.is-on { background: var(--gold); border-color: var(--gold); color: #fff; }
+
+.tr-warn { font-size: 12.5px; color: var(--gold-soft); margin: 6px 0 0; }
+
+.tr-shot { position: relative; display: inline-block; margin-bottom: 9px; }
+.tr-shot img {
+  max-width: 100%; max-height: 190px; display: block;
+  border-radius: 9px; border: 1px solid var(--line);
+}
+.tr-shot .mini-btn { position: absolute; top: 8px; right: 8px; margin: 0; }

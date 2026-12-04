@@ -30,3 +30,4 @@ export const IcChevron = ({ open }) => (
     <path d="m9 5 7 7-7 7" />
   </svg>
 );
+export const IcTimer = () => <I><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></I>;

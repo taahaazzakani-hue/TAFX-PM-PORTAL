@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { call, saveSession, refreshMe } from './api.js';
+import { call, saveSession, refreshMe, callTimed } from './api.js';
 import { FEE_OF } from './payinfo.js';
 import { BankModal } from './PayInfo.jsx';
 import { LOGO, TEACH1, TEACH2, TEACH3, TEACH4 } from './assets.js';
@@ -12,8 +12,9 @@ import Profile from './Profile.jsx';
 import RiskCalculator from './RiskCalculator.jsx';
 import Charts from './Charts.jsx';
 import Replay from './Replay.jsx';
-import { IcGrid, IcBook, IcGem, IcJournal, IcClipboard, IcPercent, IcUser, IcSearch, IcChevron, IcTrophy, IcCalendar, IcTag, IcChart, IcVideo } from './Icons.jsx';
+import { IcGrid, IcBook, IcGem, IcJournal, IcClipboard, IcPercent, IcUser, IcSearch, IcChevron, IcTrophy, IcCalendar, IcTag, IcChart, IcVideo, IcTimer } from './Icons.jsx';
 import Leaderboard from './Leaderboard.jsx';
+import TimedRanges from './TimedRanges.jsx';
 import { StripeCheckoutModal, STRIPE_PLANS } from './StripeCheckout.jsx';
 import { WorkspaceLoading } from './PortalMotion.jsx';
 import ForexHero from './ForexHero.jsx';
@@ -195,6 +196,10 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   const [activeVideo, setActiveVideo] = useState(null);
   const [watched, setWatched] = useState(new Set(initialUser.watched_videos || []));
   const [gate, setGate] = useState(null);   // content lock state for the open course
+
+  // The Timed Ranges book is per student, so the portal asks the function who
+  // has it rather than shipping a list of names in the bundle.
+  const [timed, setTimed] = useState(null);
   const [navOpen, setNavOpen] = useState(false);
   const [pmOpen, setPmOpen] = useState(true);
 
@@ -230,6 +235,14 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
     window.addEventListener('focus', onFocus);
     return () => { clearInterval(iv); window.removeEventListener('focus', onFocus); };
   }, []);
+
+  useEffect(() => {
+    let live = true;
+    callTimed('config', { user_id: user.id })
+      .then((d) => { if (live) setTimed(d && d.enabled ? d : null); })
+      .catch(() => { /* nothing else in the portal depends on this */ });
+    return () => { live = false; };
+  }, [user.id]);
 
   async function toggleWatched(videoId) {
     const isDone = watched.has(videoId);
@@ -343,6 +356,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {canSeeCharts && <NavItem id="replay" icon={<IcVideo />} label="Bar Replay" />}
           {hasJournal && <NavItem id="journal" icon={<IcJournal />} label="Journal" />}
           {hasJournal && <NavItem id="leaderboard" icon={<IcTrophy />} label="Student Leaderboard" />}
+          {timed && <NavItem id="timed" icon={<IcTimer />} label="Timed Ranges" />}
           {hasHomework && <NavItem id="homework" icon={<IcClipboard />} label="Homework" />}
           <NavItem id="bookings" icon={<IcCalendar />} label="Book a 1v1" />
           <NavItem id="broker" icon={<IcTag />} label="Recommended Broker" />
@@ -362,7 +376,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
       <main className="main">
         <div className="topbar">
           <button className="burger" onClick={() => setNavOpen(true)}>☰</button>
-          <h2>{view === 'dashboard' ? 'Home' : view === 'pm' ? 'Private Mentorship' : view === 'learn' ? (activeVideo ? 'Lesson' : course?.title || 'Learning') : view === 'leaderboard' ? 'Student Leaderboard' : view === 'journal' ? 'Trading Journal' : view === 'homework' ? 'Homework' : view === 'calculator' ? 'Risk Management' : view === 'bookings' ? 'Book a 1v1' : view === 'charts' ? 'Live Charts' : view === 'replay' ? 'Bar Replay' : view === 'broker' ? 'Recommended Broker' : 'Profile'}</h2>
+          <h2>{view === 'dashboard' ? 'Home' : view === 'pm' ? 'Private Mentorship' : view === 'learn' ? (activeVideo ? 'Lesson' : course?.title || 'Learning') : view === 'leaderboard' ? 'Student Leaderboard' : view === 'journal' ? 'Trading Journal' : view === 'timed' ? (timed?.label || 'Timed Ranges') : view === 'homework' ? 'Homework' : view === 'calculator' ? 'Risk Management' : view === 'bookings' ? 'Book a 1v1' : view === 'charts' ? 'Live Charts' : view === 'replay' ? 'Bar Replay' : view === 'broker' ? 'Recommended Broker' : 'Profile'}</h2>
         </div>
         <div className="content">
           <BillingNotice billing={user.billing} user={user} />
@@ -381,6 +395,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           )}
           {view === 'journal' && hasJournal && <Journal user={user} confluences={content.confluences} />}
           {view === 'leaderboard' && hasJournal && <Leaderboard user={user} />}
+          {view === 'timed' && timed && <TimedRanges user={user} />}
           {view === 'homework' && <Homework user={user} />}
           {view === 'calculator' && <RiskCalculator />}
           {view === 'charts' && canSeeCharts && <Charts user={user} />}
