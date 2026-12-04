@@ -28,8 +28,9 @@ const blank = (year) => ({
   trade_date: `${year}-01-02`,
   entry_time: '',
   opening_price: '',
-  dr_low: '',
-  dr_high_sweep: '',
+  dr_swept: false,
+  dr_opposing_swept: false,
+  dr_pips: '',
   entry_tf: '',
   result: '',
   second_entry_tp: '',
@@ -125,13 +126,17 @@ export default function TimedRanges({ user }) {
             <button className="tre" key={e.id} onClick={() => setEditing({
               ...blank(year), ...e, trade_date: ymd(e.trade_date),
               result: e.result || '', second_entry_tp: e.second_entry_tp || '',
-              opening_price: e.opening_price || '', dr_low: e.dr_low || '',
-              dr_high_sweep: e.dr_high_sweep || '', entry_tf: e.entry_tf || '',
+              opening_price: e.opening_price || '',
+              dr_swept: !!e.dr_swept, dr_opposing_swept: !!e.dr_opposing_swept,
+              dr_pips: e.dr_pips ?? '', entry_tf: e.entry_tf || '',
               entry_time: e.entry_time || '', notes: e.notes || '', shot_url: e.shot_url || '',
             })}>
               <div className="tre__date">{pretty(e.trade_date)}{e.entry_time ? ` · ${e.entry_time}` : ''}</div>
               <div className="tre__mid">
                 {e.entry_tf && <span className="tre__chip">{e.entry_tf}</span>}
+                {e.dr_pips != null && <span className="tre__chip">{e.dr_pips} pips</span>}
+                {e.dr_swept === true && <span className="tre__chip">swept</span>}
+                {e.dr_opposing_swept === true && <span className="tre__chip">opposing swept</span>}
                 {e.opening_price && <span className="tre__chip">{e.opening_price}</span>}
                 {e.result && <span className={`tre__chip tre__chip--${e.result}`}>{RESULTS.find((r) => r.k === e.result)?.t}</span>}
                 {e.result === 'stopped' && e.second_entry_tp && (
@@ -152,6 +157,24 @@ export default function TimedRanges({ user }) {
         />
       )}
     </div>
+  );
+}
+
+// Backtesting means you can see whether the range swept, so this is a plain
+// yes/no tick rather than anything with an "unknown" state to fiddle with.
+function Tick({ label, value, onChange }) {
+  return (
+    <button type="button" className={`tick${value ? ' is-on' : ''}`}
+      role="checkbox" aria-checked={!!value} onClick={() => onChange(!value)}>
+      <span className="tick__box" aria-hidden="true">
+        {value && (
+          <svg viewBox="0 0 24 24" width="13" height="13">
+            <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </span>
+      <span>{label}</span>
+    </button>
   );
 }
 
@@ -228,15 +251,16 @@ function EntryModal({ user, year, data, onClose, onSaved }) {
           <input value={f.opening_price} onChange={set('opening_price')} placeholder="e.g. 00:00 open, or leave blank if none" />
         </div>
 
-        <div className="tr-two">
-          <div className="field">
-            <label>Dealing range low</label>
-            <input value={f.dr_low} onChange={set('dr_low')} placeholder="e.g. 23 884.5" />
-          </div>
-          <div className="field">
-            <label>Dealing range high sweep</label>
-            <input value={f.dr_high_sweep} onChange={set('dr_high_sweep')} placeholder="e.g. 23 962.0" />
-          </div>
+        <div className="field">
+          <Tick label="Dealing range swept"
+            value={f.dr_swept} onChange={(v) => setF((s) => ({ ...s, dr_swept: v }))} />
+          <Tick label="Opposing dealing range swept within the trade"
+            value={f.dr_opposing_swept} onChange={(v) => setF((s) => ({ ...s, dr_opposing_swept: v }))} />
+        </div>
+
+        <div className="field">
+          <label>Dealing range size (pips)</label>
+          <input type="number" inputMode="decimal" value={f.dr_pips} onChange={set('dr_pips')} placeholder="e.g. 42" />
         </div>
 
         <div className="field">

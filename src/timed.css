@@ -96,3 +96,20 @@
   border-radius: 9px; border: 1px solid var(--line);
 }
 .tr-shot .mini-btn { position: absolute; top: 8px; right: 8px; margin: 0; }
+
+/* Sweep ticks. */
+.tick {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  background: none; border: none; padding: 7px 0; cursor: pointer;
+  color: var(--ink-soft); font-size: 14.5px; font-family: inherit; text-align: left;
+}
+.tick:hover { color: var(--ink); }
+.tick__box {
+  width: 21px; height: 21px; flex: none; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--bg-2);
+  display: grid; place-items: center; color: #fff;
+  transition: background .14s, border-color .14s;
+}
+.tick.is-on { color: var(--ink); font-weight: 500; }
+.tick.is-on .tick__box { background: var(--gold); border-color: var(--gold); }
+.tick:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px; border-radius: 6px; }
