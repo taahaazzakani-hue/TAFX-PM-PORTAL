@@ -15,6 +15,7 @@ import './timed.css';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const TFS = ['1m', '2m', '3m', '5m', '15m', '30m', '1h', '4h'];
 const RRS = ['1:1', '1:1.5', '1:2', '1:3', '1:4', '1:5', '1:6', '1:10'];
+const ENTRY_MODELS = ['CSD', 'IFVG', 'BB', 'MSS'];
 const RESULTS = [
   { k: 'win', t: 'Hit TP' },
   { k: 'stopped', t: 'Stopped out' },
@@ -33,6 +34,7 @@ const blank = (year) => ({
   dr_opposing_swept: false,
   hit_opposing_dol: false,
   dr_pips: '',
+  entry_model: '',
   entry_tf: '',
   ideal_tf: '',
   rr: '',
@@ -133,12 +135,13 @@ export default function TimedRanges({ user }) {
               opening_price: e.opening_price || '',
               dr_swept: !!e.dr_swept, dr_opposing_swept: !!e.dr_opposing_swept,
               hit_opposing_dol: !!e.hit_opposing_dol,
-              dr_pips: e.dr_pips ?? '', entry_tf: e.entry_tf || '',
+              dr_pips: e.dr_pips ?? '', entry_model: e.entry_model || '', entry_tf: e.entry_tf || '',
               ideal_tf: e.ideal_tf || '', rr: e.rr || '',
               entry_time: e.entry_time || '', notes: e.notes || '', shot_url: e.shot_url || '',
             })}>
               <div className="tre__date">{pretty(e.trade_date)}{e.entry_time ? ` · ${e.entry_time}` : ''}</div>
               <div className="tre__mid">
+                {e.entry_model && <span className="tre__chip tre__chip--model">{e.entry_model}</span>}
                 {e.entry_tf && <span className="tre__chip">{e.entry_tf}</span>}
                 {e.ideal_tf && e.ideal_tf !== e.entry_tf && <span className="tre__chip">ideal {e.ideal_tf}</span>}
                 {e.rr && <span className="tre__chip">{e.rr}</span>}
@@ -292,6 +295,15 @@ function EntryModal({ user, year, data, onClose, onSaved }) {
         <div className="field">
           <label>Dealing range size (pips)</label>
           <input type="number" inputMode="decimal" value={f.dr_pips} onChange={set('dr_pips')} placeholder="e.g. 42" />
+        </div>
+
+        <div className="field">
+          <label>Entry model</label>
+          <select className="tr-select" value={f.entry_model}
+            onChange={(e) => setF((s) => ({ ...s, entry_model: e.target.value }))}>
+            <option value="">Choose one…</option>
+            {ENTRY_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
         </div>
 
         <Picker label="Entry timeframe" options={TFS} value={f.entry_tf}
