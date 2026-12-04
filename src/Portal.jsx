@@ -20,6 +20,8 @@ import ForexHero from './ForexHero.jsx';
 import { LivePerformance, JournalSummary, AccessSummary, HomeworkSummary, NextSession, dayStreak } from './HomeSummary.jsx';
 import { Greeting, ContinueCard, StatRow, StandingRow, nextUp } from './DashboardHome.jsx';
 import { lessonPlace, nextLesson } from './lessonPlace.js';
+
+const extOf = (u) => (String(u || '').split('?')[0].match(/\.([a-z0-9]{1,6})$/i)?.[1] || 'FILE').toUpperCase();
 import './lesson.css';
 
 /* Levels that show as a locked preview to students who don't own them, and
@@ -593,7 +595,7 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
         <div className="lesson" style={{ paddingLeft: 18 + depth * 22 }} onClick={() => onOpen(v)}>
           <div className={`tick ${watched.has(v.id) ? 'done' : ''}`}>✓</div>
           <span className="l-title">{depth > 0 ? '↳ ' : ''}{(v.lesson_type || 'video') === 'pdf' ? 'PDF · ' : ''}{v.title}</span>
-          <span className="l-meta">{(v.lesson_type || 'video') !== 'pdf' && v.pdf_url && <span className="pill pdf">PDF</span>}{subs.length > 0 && <span className="pill">{subs.length} part{subs.length > 1 ? 's' : ''}</span>}<span className="pill">{(v.lesson_type || 'video') === 'pdf' ? 'Read' : 'Watch'}</span></span>
+          <span className="l-meta">{(v.lesson_type || 'video') !== 'pdf' && v.pdf_url && <span className="pill pdf">{extOf(v.pdf_url)}</span>}{subs.length > 0 && <span className="pill">{subs.length} part{subs.length > 1 ? 's' : ''}</span>}<span className="pill">{(v.lesson_type || 'video') === 'pdf' ? 'Read' : 'Watch'}</span></span>
         </div>
         {subs.map((sub) => <LessonRow key={sub.id} v={sub} depth={depth + 1} />)}
       </>
@@ -774,7 +776,10 @@ function VideoView({ video, resources, done, onBack, onToggle, sections = [], vi
   const files = [
     ...(!isPdfLesson && video.pdf_url ? [{ url: video.pdf_url, name: video.pdf_name || 'Lesson notes' }] : []),
     ...resources.map((r) => ({ url: r.pdf_url, name: r.title })),
-  ];
+  ].map((f) => {
+    const isPdf = extOf(f.url) === 'PDF';
+    return { ...f, isPdf, href: isPdf ? f.url : `${f.url}${f.url.includes('?') ? '&' : '?'}download` };
+  });
 
   return (
     <div className="lesson">
@@ -831,8 +836,9 @@ function VideoView({ video, resources, done, onBack, onToggle, sections = [], vi
         {files.length > 0 && (
           <div className="lesson__files">
             {files.map((f) => (
-              <a className="act act--file" key={f.url} href={f.url} target="_blank" rel="noreferrer">
-                <DownIcon /> Download {f.name}
+              <a className="act act--file" key={f.url} href={f.href}
+                target={f.isPdf ? '_blank' : undefined} rel="noreferrer">
+                <DownIcon /> {f.isPdf ? 'Open' : 'Download'} {f.name}
               </a>
             ))}
           </div>

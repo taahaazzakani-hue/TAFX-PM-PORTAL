@@ -39,6 +39,21 @@ const HOMEWORK_LEVELS = [
   { level: 'tas', title: 'TA Scalping Model' },
 ];
 
+// Attachments are no longer PDF-only — a lesson may carry LUTs, a preset pack,
+// a spreadsheet, anything the mentor wants students to download. The storage
+// bucket never restricted the type; only these pickers did.
+const MAX_UPLOAD = 52428800; // the pm-journal bucket's own limit
+const extOf = (name) => (String(name || '').match(/\.([a-z0-9]{1,6})$/i)?.[1] || 'FILE').toUpperCase();
+// Strip the extension only for PDFs, where "TA Model Notes" reads better than
+// "TA Model Notes.pdf". For anything else the extension is information: a
+// student should see they are getting luts.zip.
+const labelFor = (name) => (/\.pdf$/i.test(name) ? name.replace(/\.pdf$/i, '') : name);
+const tooBig = (file) => {
+  if (file.size <= MAX_UPLOAD) return false;
+  alert(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 50 MB — host it elsewhere and paste the link instead.`);
+  return true;
+};
+
 export default function Admin({ user, onLogout, onUpdated }) {
   const scoped = user.admin_scope === 'advanced';
   const manager = user.admin_scope === 'manager';
@@ -542,7 +557,7 @@ function Content({ admin }) {
         <button className="mini-btn" onClick={() => setModal({ type: 'section', data: { title: '', is_folder: false, parent_id: null, sort_order: topLevel.length } })}>+ Add Section</button>
         <button className="mini-btn" onClick={() => setModal({ type: 'section', data: { title: '', is_folder: true, parent_id: null, sort_order: topLevel.length } })}>Add Folder</button>
         <button className="mini-btn" onClick={() => setModal({ type: 'video', data: { title: '', section_id: videoContainers[0]?.id || '', lesson_type: 'video', bunny_library_id: '', bunny_video_id: '', description: '', pdf_url: '', pdf_name: '', sort_order: 0 } })}>+ Add lesson</button>
-        <button className="mini-btn" onClick={() => setModal({ type: 'resource', data: { title: '', section_id: videoContainers[0]?.id || '', pdf_url: '', pdf_name: '', sort_order: 0 } })}>+ Add PDF</button>
+        <button className="mini-btn" onClick={() => setModal({ type: 'resource', data: { title: '', section_id: videoContainers[0]?.id || '', pdf_url: '', pdf_name: '', sort_order: 0 } })}>+ Add file</button>
       </div>
       {topLevel.length === 0 && <div className="empty"><div className="big serif">Nothing here yet</div><div>Add a section (holds videos) or a folder (holds subfolders) to start.</div></div>}
       {topLevel.map((s) => s.is_folder ? <FolderCard key={s.id} f={s} /> : <SectionCard key={s.id} s={s} />)}
@@ -575,10 +590,15 @@ function VideoModal({ admin, data, sections, onSave, onClose }) {
   const [pdfUploading, setPdfUploading] = useState(false);
   async function uploadPdf(ev) {
     const file = ev.target.files?.[0]; if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { alert('Please choose a PDF file.'); return; }
+    // A PDF lesson renders the document in a PDF viewer, so that one really
+    // does have to be a PDF. An attachment on a video lesson can be anything.
+    if (lType === 'pdf' && file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      alert('A PDF lesson has to be a PDF — it is displayed in a reader. To attach another kind of file, use a video lesson.'); return;
+    }
+    if (tooBig(file)) return;
     setPdfUploading(true);
-    try { const url = await uploadFile(file, 'lesson-pdfs'); setF((s) => ({ ...s, pdf_url: url, pdf_name: s.pdf_name || file.name.replace(/\.pdf$/i, '') })); }
-    catch { alert('PDF upload failed. Try again.'); } finally { setPdfUploading(false); }
+    try { const url = await uploadFile(file, 'lesson-pdfs'); setF((s) => ({ ...s, pdf_url: url, pdf_name: s.pdf_name || labelFor(file.name) })); }
+    catch { alert('Upload failed. Try again.'); } finally { setPdfUploading(false); }
   }
   function applyBunny(val) {
     let lib = f.bunny_library_id, vid = val.trim();
@@ -626,22 +646,22 @@ function VideoModal({ admin, data, sections, onSave, onClose }) {
     </>)}
     <div className="field"><label>Description</label><textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
     <div className="field">
-      <label>{lType === 'pdf' ? 'The PDF (this is the lesson)' : 'Lesson PDF (optional extra notes)'}</label>
+      <label>{lType === 'pdf' ? 'The PDF (this is the lesson)' : 'Attached file (optional — students get a download button)'}</label>
       {f.pdf_url ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--bg-2)', marginBottom: 8 }}>
-          <span className="file-mark">PDF</span>
-          <a href={f.pdf_url} target="_blank" rel="noreferrer" style={{ flex: 1, fontSize: 13, color: 'var(--gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.pdf_name || 'Attached PDF'}</a>
+          <span className="file-mark">{extOf(f.pdf_url)}</span>
+          <a href={f.pdf_url} target="_blank" rel="noreferrer" style={{ flex: 1, fontSize: 13, color: 'var(--gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.pdf_name || 'Attached file'}</a>
           <button type="button" className="mini-btn bad" onClick={() => setF({ ...f, pdf_url: '', pdf_name: '' })}>Remove</button>
         </div>
       ) : (
-        <div style={{ fontSize: 12, color: lType === 'pdf' ? 'var(--red)' : 'var(--ink-faint)', marginBottom: 8 }}>{lType === 'pdf' ? 'Required — upload the PDF students will read.' : 'No PDF attached yet. You can add one now or later via Edit.'}</div>
+        <div style={{ fontSize: 12, color: lType === 'pdf' ? 'var(--red)' : 'var(--ink-faint)', marginBottom: 8 }}>{lType === 'pdf' ? 'Required — upload the PDF students will read.' : 'Nothing attached. Any file type — a zip of LUTs, a preset pack, notes. 50 MB max.'}</div>
       )}
       <label className="btn ghost" style={{ display: 'inline-block', width: 'auto', padding: '9px 16px', cursor: 'pointer' }}>
-        {pdfUploading ? 'Uploading…' : (f.pdf_url ? 'Replace PDF' : '+ Upload PDF')}
-        <input type="file" accept="application/pdf,.pdf" onChange={uploadPdf} style={{ display: 'none' }} disabled={pdfUploading} />
+        {pdfUploading ? 'Uploading…' : (f.pdf_url ? 'Replace file' : (lType === 'pdf' ? '+ Upload PDF' : '+ Upload file'))}
+        <input type="file" accept={lType === 'pdf' ? 'application/pdf,.pdf' : undefined} onChange={uploadPdf} style={{ display: 'none' }} disabled={pdfUploading} />
       </label>
     </div>
-    <div className="field"><label>PDF label (shown to students)</label><input value={f.pdf_name} onChange={(e) => setF({ ...f, pdf_name: e.target.value })} placeholder="e.g. Lesson notes" /></div>
+    <div className="field"><label>Download label (shown to students)</label><input value={f.pdf_name} onChange={(e) => setF({ ...f, pdf_name: e.target.value })} placeholder="e.g. luts.zip" /></div>
     <div className="modal-actions"><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={() => onSave(f)} disabled={!f.title}>Save lesson</button></div>
     {picker && <BunnyPicker admin={admin} onPick={(v) => { setF({ ...f, bunny_library_id: v.library_id, bunny_video_id: v.guid, title: f.title || v.title }); setPicker(false); }} onClose={() => setPicker(false)} />}
   </Modal>);
@@ -692,30 +712,30 @@ function ResourceModal({ data, sections, onSave, onClose }) {
   const [uploading, setUploading] = useState(false);
   async function uploadPdf(ev) {
     const file = ev.target.files?.[0]; if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { alert('Please choose a PDF file.'); return; }
+    if (tooBig(file)) return;
     setUploading(true);
     try {
       const url = await uploadFile(file, 'lesson-pdfs');
-      setF((s) => ({ ...s, pdf_url: url, pdf_name: file.name, title: s.title || file.name.replace(/\.pdf$/i, '') }));
-    } catch { alert('PDF upload failed. Try again.'); } finally { setUploading(false); }
+      setF((s) => ({ ...s, pdf_url: url, pdf_name: file.name, title: s.title || labelFor(file.name) }));
+    } catch { alert('Upload failed. Try again.'); } finally { setUploading(false); }
   }
-  return (<Modal onClose={onClose} title={data.id ? 'Edit resource' : 'New PDF resource'}>
+  return (<Modal onClose={onClose} title={data.id ? 'Edit resource' : 'New file resource'}>
     <div className="field"><label>Title</label><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Week 1 Notes" /></div>
     <div className="field"><label>Attach to section</label><select value={f.section_id} onChange={(e) => setF({ ...f, section_id: e.target.value })}><option value="">— Course level —</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></div>
     <div className="field">
-      <label>PDF file</label>
+      <label>File</label>
       {f.pdf_url ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--bg-2)', marginBottom: 8 }}>
-          <span className="file-mark">PDF</span>
-          <a href={f.pdf_url} target="_blank" rel="noreferrer" style={{ flex: 1, fontSize: 13, color: 'var(--gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.pdf_name || 'Uploaded PDF'}</a>
+          <span className="file-mark">{extOf(f.pdf_url)}</span>
+          <a href={f.pdf_url} target="_blank" rel="noreferrer" style={{ flex: 1, fontSize: 13, color: 'var(--gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.pdf_name || 'Uploaded file'}</a>
           <button type="button" className="mini-btn bad" onClick={() => setF({ ...f, pdf_url: '', pdf_name: '' })}>Remove</button>
         </div>
       ) : (
-        <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginBottom: 8 }}>Choose a PDF from your computer — it uploads straight to the portal.</div>
+        <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginBottom: 8 }}>Choose any file from your computer — it uploads straight to the portal. 50 MB max.</div>
       )}
       <label className="btn ghost" style={{ display: 'inline-block', width: 'auto', padding: '9px 16px', cursor: 'pointer' }}>
-        {uploading ? 'Uploading…' : (f.pdf_url ? 'Replace PDF' : '+ Upload PDF')}
-        <input type="file" accept="application/pdf,.pdf" onChange={uploadPdf} style={{ display: 'none' }} disabled={uploading} />
+        {uploading ? 'Uploading…' : (f.pdf_url ? 'Replace file' : '+ Upload file')}
+        <input type="file" onChange={uploadPdf} style={{ display: 'none' }} disabled={uploading} />
       </label>
     </div>
     <div className="modal-actions"><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" onClick={() => onSave(f)} disabled={!f.title || !f.pdf_url || uploading}>Save</button></div>
