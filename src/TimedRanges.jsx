@@ -14,6 +14,7 @@ import './timed.css';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const TFS = ['1m', '2m', '3m', '5m', '15m', '30m', '1h', '4h'];
+const RRS = ['1:1', '1:1.5', '1:2', '1:3', '1:4', '1:5', '1:6', '1:10'];
 const RESULTS = [
   { k: 'win', t: 'Hit TP' },
   { k: 'stopped', t: 'Stopped out' },
@@ -32,6 +33,8 @@ const blank = (year) => ({
   dr_opposing_swept: false,
   dr_pips: '',
   entry_tf: '',
+  ideal_tf: '',
+  rr: '',
   result: '',
   second_entry_tp: '',
   notes: '',
@@ -129,11 +132,14 @@ export default function TimedRanges({ user }) {
               opening_price: e.opening_price || '',
               dr_swept: !!e.dr_swept, dr_opposing_swept: !!e.dr_opposing_swept,
               dr_pips: e.dr_pips ?? '', entry_tf: e.entry_tf || '',
+              ideal_tf: e.ideal_tf || '', rr: e.rr || '',
               entry_time: e.entry_time || '', notes: e.notes || '', shot_url: e.shot_url || '',
             })}>
               <div className="tre__date">{pretty(e.trade_date)}{e.entry_time ? ` · ${e.entry_time}` : ''}</div>
               <div className="tre__mid">
                 {e.entry_tf && <span className="tre__chip">{e.entry_tf}</span>}
+                {e.ideal_tf && e.ideal_tf !== e.entry_tf && <span className="tre__chip">ideal {e.ideal_tf}</span>}
+                {e.rr && <span className="tre__chip">{e.rr}</span>}
                 {e.dr_pips != null && <span className="tre__chip">{e.dr_pips} pips</span>}
                 {e.dr_swept === true && <span className="tre__chip">swept</span>}
                 {e.dr_opposing_swept === true && <span className="tre__chip">opposing swept</span>}
@@ -156,6 +162,26 @@ export default function TimedRanges({ user }) {
           onSaved={() => { setEditing(null); load(); }}
         />
       )}
+    </div>
+  );
+}
+
+// One chip row. The same control for timeframe, ideal timeframe, R:R and
+// result, so picking any of them behaves identically.
+function Picker({ label, options, value, onChange }) {
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <div className="tr-chips">
+        {options.map((o) => {
+          const k = typeof o === 'string' ? o : o.k;
+          const t = typeof o === 'string' ? o : o.t;
+          return (
+            <button type="button" key={k} className={`tr-chip${value === k ? ' is-on' : ''}`}
+              onClick={() => onChange(value === k ? '' : k)}>{t}</button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -263,25 +289,17 @@ function EntryModal({ user, year, data, onClose, onSaved }) {
           <input type="number" inputMode="decimal" value={f.dr_pips} onChange={set('dr_pips')} placeholder="e.g. 42" />
         </div>
 
-        <div className="field">
-          <label>Entry timeframe</label>
-          <div className="tr-chips">
-            {TFS.map((t) => (
-              <button type="button" key={t} className={`tr-chip${f.entry_tf === t ? ' is-on' : ''}`}
-                onClick={() => setF((s) => ({ ...s, entry_tf: s.entry_tf === t ? '' : t }))}>{t}</button>
-            ))}
-          </div>
-        </div>
+        <Picker label="Entry timeframe" options={TFS} value={f.entry_tf}
+          onChange={(v) => setF((s) => ({ ...s, entry_tf: v }))} />
 
-        <div className="field">
-          <label>Result</label>
-          <div className="tr-chips">
-            {RESULTS.map((r) => (
-              <button type="button" key={r.k} className={`tr-chip${f.result === r.k ? ' is-on' : ''}`}
-                onClick={() => setF((s) => ({ ...s, result: s.result === r.k ? '' : r.k }))}>{r.t}</button>
-            ))}
-          </div>
-        </div>
+        <Picker label="Which timeframe looks most ideal for entry" options={TFS} value={f.ideal_tf}
+          onChange={(v) => setF((s) => ({ ...s, ideal_tf: v }))} />
+
+        <Picker label="Risk to reward" options={RRS} value={f.rr}
+          onChange={(v) => setF((s) => ({ ...s, rr: v }))} />
+
+        <Picker label="Result" options={RESULTS} value={f.result}
+          onChange={(v) => setF((s) => ({ ...s, result: v }))} />
 
         {/* Only asked when it applies — the question has no meaning on a trade
             that was never stopped out. */}
