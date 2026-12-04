@@ -31,6 +31,7 @@ const blank = (year) => ({
   opening_price: '',
   dr_swept: false,
   dr_opposing_swept: false,
+  hit_opposing_dol: false,
   dr_pips: '',
   entry_tf: '',
   ideal_tf: '',
@@ -131,6 +132,7 @@ export default function TimedRanges({ user }) {
               result: e.result || '', second_entry_tp: e.second_entry_tp || '',
               opening_price: e.opening_price || '',
               dr_swept: !!e.dr_swept, dr_opposing_swept: !!e.dr_opposing_swept,
+              hit_opposing_dol: !!e.hit_opposing_dol,
               dr_pips: e.dr_pips ?? '', entry_tf: e.entry_tf || '',
               ideal_tf: e.ideal_tf || '', rr: e.rr || '',
               entry_time: e.entry_time || '', notes: e.notes || '', shot_url: e.shot_url || '',
@@ -143,6 +145,7 @@ export default function TimedRanges({ user }) {
                 {e.dr_pips != null && <span className="tre__chip">{e.dr_pips} pips</span>}
                 {e.dr_swept === true && <span className="tre__chip">swept</span>}
                 {e.dr_opposing_swept === true && <span className="tre__chip">opposing swept</span>}
+                {e.hit_opposing_dol === true && <span className="tre__chip">hit opposing DOL</span>}
                 {e.opening_price && <span className="tre__chip">{e.opening_price}</span>}
                 {e.result && <span className={`tre__chip tre__chip--${e.result}`}>{RESULTS.find((r) => r.k === e.result)?.t}</span>}
                 {e.result === 'stopped' && e.second_entry_tp && (
@@ -280,8 +283,10 @@ function EntryModal({ user, year, data, onClose, onSaved }) {
         <div className="field">
           <Tick label="Dealing range swept"
             value={f.dr_swept} onChange={(v) => setF((s) => ({ ...s, dr_swept: v }))} />
-          <Tick label="Opposing dealing range swept within the trade"
+          <Tick label="Opposing dealing range swept while the trade was running"
             value={f.dr_opposing_swept} onChange={(v) => setF((s) => ({ ...s, dr_opposing_swept: v }))} />
+          <Tick label="Price hit the opposing DOL"
+            value={f.hit_opposing_dol} onChange={(v) => setF((s) => ({ ...s, hit_opposing_dol: v }))} />
         </div>
 
         <div className="field">
