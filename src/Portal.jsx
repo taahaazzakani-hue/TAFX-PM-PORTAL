@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { call, saveSession, refreshMe } from './api.js';
 import { FEE_OF } from './payinfo.js';
 import { BankModal } from './PayInfo.jsx';
@@ -20,6 +20,33 @@ import ForexHero from './ForexHero.jsx';
 import { LivePerformance, JournalSummary, AccessSummary, HomeworkSummary, NextSession, dayStreak } from './HomeSummary.jsx';
 import { Greeting, ContinueCard, StatRow, StandingRow, nextUp } from './DashboardHome.jsx';
 import { lessonPlace, nextLesson } from './lessonPlace.js';
+
+// Bunny hosts a player.js build that exposes playback rate over postMessage,
+// so a speed control out here can really drive the player. Loaded on demand:
+// a student on a PDF lesson should not fetch a video library.
+const PLAYERJS_SRC = 'https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js';
+let playerjsPromise = null;
+function loadPlayerjs() {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (window.playerjs) return Promise.resolve(window.playerjs);
+  if (!playerjsPromise) {
+    playerjsPromise = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = PLAYERJS_SRC; el.async = true;
+      el.onload = () => resolve(window.playerjs || null);
+      el.onerror = reject;
+      document.head.appendChild(el);
+    }).catch(() => null);
+  }
+  return playerjsPromise;
+}
+const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+const SaveIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+    <path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 const extOf = (u) => (String(u || '').split('?')[0].match(/\.([a-z0-9]{1,6})$/i)?.[1] || 'FILE').toUpperCase();
 import './lesson.css';
@@ -767,6 +794,34 @@ function VideoView({ video, resources, done, onBack, onToggle, sections = [], vi
   const lib = video.bunny_library_id, vid = video.bunny_video_id;
   const embed = lib && vid ? `https://iframe.mediadelivery.net/embed/${lib}/${vid}?autoplay=false&preload=true&responsive=true` : null;
 
+  const frameRef = useRef(null);
+  const playerRef = useRef(null);
+  // null means the player has not confirmed it is driveable, and the control
+  // stays hidden rather than showing a button that does nothing.
+  const [rate, setRate] = useState(null);
+
+  useEffect(() => {
+    if (isPdfLesson || !embed) { setRate(null); return undefined; }
+    let dead = false;
+    setRate(null);
+    loadPlayerjs().then((pjs) => {
+      if (dead || !pjs || !frameRef.current) return;
+      const pl = new pjs.Player(frameRef.current);
+      pl.on('ready', () => {
+        if (dead) return;
+        playerRef.current = pl;
+        // The player reports the rate it actually applied, so the label
+        // follows the player rather than the click.
+        pl.on('playbackratechange', (v) => {
+          const got = Number(v && typeof v === 'object' ? (v.playbackRate ?? v.rate) : v);
+          if (Number.isFinite(got) && got > 0) setRate(got);
+        });
+        setRate(1);
+      });
+    }).catch(() => {});
+    return () => { dead = true; playerRef.current = null; };
+  }, [embed, isPdfLesson, video.id]);
+
   const place = lessonPlace(video, sections, videos) || { siblings: [] };
   const next = nextLesson(video, sections, videos);
   const list = place.siblings;
@@ -780,6 +835,9 @@ function VideoView({ video, resources, done, onBack, onToggle, sections = [], vi
     const isPdf = extOf(f.url) === 'PDF';
     return { ...f, isPdf, href: isPdf ? f.url : `${f.url}${f.url.includes('?') ? '&' : '?'}download` };
   });
+  // Save points at the lesson's own attachment — "the file you attached to
+  // this lesson". Section resources keep their own download buttons below.
+  const lessonFile = !isPdfLesson && video.pdf_url ? files.find((f) => f.url === video.pdf_url) : null;
 
   return (
     <div className="lesson">
@@ -803,11 +861,37 @@ function VideoView({ video, resources, done, onBack, onToggle, sections = [], vi
         ) : (
           <div className="video-frame">
             {embed ? (
-              <iframe src={embed} loading="lazy" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;fullscreen" allowFullScreen />
+              <iframe ref={frameRef} src={embed} loading="lazy" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;fullscreen" allowFullScreen />
             ) : (
               <div className="empty" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                 <div className="big serif">Video unavailable</div><div>This lesson hasn't been linked to a video yet.</div>
               </div>
+            )}
+          </div>
+        )}
+
+        {(rate !== null || lessonFile) && (
+          <div className="lesson__pills">
+            {rate !== null && (
+              <label className="pill-ctl">
+                <span className="sr-only">Playback speed</span>
+                <select
+                  value={rate}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setRate(v);
+                    try { playerRef.current?.setPlaybackRate(v); } catch { /* the event corrects the label */ }
+                  }}
+                >
+                  {RATES.map((r) => <option key={r} value={r}>{r}x</option>)}
+                </select>
+              </label>
+            )}
+            {lessonFile && (
+              <a className="pill-ctl pill-ctl--btn" href={lessonFile.href}
+                target={lessonFile.isPdf ? '_blank' : undefined} rel="noreferrer">
+                <SaveIcon /> Save
+              </a>
             )}
           </div>
         )}
@@ -848,7 +932,7 @@ function VideoView({ video, resources, done, onBack, onToggle, sections = [], vi
             served from Bunny in a cross-origin iframe, so a speed control out
             here could not actually drive playback — a button that looks like
             it works and doesn't is worse than this sentence. */}
-        {!isPdfLesson && embed && (
+        {!isPdfLesson && embed && rate === null && (
           <p className="lesson__hint">Playback speed and quality are in the player's gear icon.</p>
         )}
       </div>
