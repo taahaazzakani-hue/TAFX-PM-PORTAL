@@ -51,6 +51,7 @@ const SaveIcon = () => (
 
 const extOf = (u) => (String(u || '').split('?')[0].match(/\.([a-z0-9]{1,6})$/i)?.[1] || 'FILE').toUpperCase();
 import './lesson.css';
+import './course.css';
 
 /* Levels that show as a locked preview to students who don't own them, and
    which Stripe plan each one checks out against. Prices and labels come from
@@ -630,16 +631,23 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
   const subVideosOf = (vid) => videos.filter((v) => v.parent_video_id === vid).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   const subfoldersOf = (fid) => (sections || []).filter((s) => s.parent_id === fid).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
 
-  const LessonRow = ({ v, depth = 0 }) => {
+  const LessonRow = ({ v, depth = 0, n }) => {
     const subs = subVideosOf(v.id);
+    const done = watched.has(v.id);
+    const isPdf = (v.lesson_type || 'video') === 'pdf';
     return (
       <>
-        <div className="lesson" style={{ paddingLeft: 18 + depth * 22 }} onClick={() => onOpen(v)}>
-          <div className={`tick ${watched.has(v.id) ? 'done' : ''}`}>✓</div>
-          <span className="l-title">{depth > 0 ? '↳ ' : ''}{(v.lesson_type || 'video') === 'pdf' ? 'PDF · ' : ''}{v.title}</span>
-          <span className="l-meta">{(v.lesson_type || 'video') !== 'pdf' && v.pdf_url && <span className="pill pdf">{extOf(v.pdf_url)}</span>}{subs.length > 0 && <span className="pill">{subs.length} part{subs.length > 1 ? 's' : ''}</span>}<span className="pill">{(v.lesson_type || 'video') === 'pdf' ? 'Read' : 'Watch'}</span></span>
+        <div className={`csr${done ? ' is-done' : ''}`} style={{ paddingLeft: 16 + depth * 20 }} onClick={() => onOpen(v)}>
+          <span className="csr__n">{done ? '✓' : (n != null ? String(n).padStart(2, '0') : '·')}</span>
+          <span className="csr__t">{v.title}</span>
+          <span className="csr__meta">
+            {isPdf && <span className="pill">PDF</span>}
+            {!isPdf && v.pdf_url && <span className="pill pdf">{extOf(v.pdf_url)}</span>}
+            {subs.length > 0 && <span className="pill">{subs.length} part{subs.length > 1 ? 's' : ''}</span>}
+            <span className="csr__go">{isPdf ? 'Read' : 'Watch'}</span>
+          </span>
         </div>
-        {subs.map((sub) => <LessonRow key={sub.id} v={sub} depth={depth + 1} />)}
+        {subs.map((sub, i) => <LessonRow key={sub.id} v={sub} depth={depth + 1} n={i + 1} />)}
       </>
     );
   };
@@ -721,14 +729,25 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
     const doneCount = under.filter((v) => watched.has(v.id)).length;
     const isOpen = !!open[s.id];
     return (
-      <div className="section-group" key={s.id} style={nested ? { marginLeft: 18 } : undefined}>
-        <div className={`section-head ${isOpen ? 'open' : ''}`} onClick={() => toggle(s.id)}>
-          <span className="chev">▶</span><span className="st">{nested ? 'Folder · ' : ''}{s.title}</span>
-          <span className="count">{under.length ? `${doneCount}/${under.length} done` : `${subs.length} folder${subs.length !== 1 ? 's' : ''}`}</span>
-        </div>
+      <div className={`cs${nested ? ' cs--sub' : ''}`} key={s.id}>
+        <button className={`cs__head${isOpen ? ' is-open' : ''}`} onClick={() => toggle(s.id)}
+          aria-expanded={isOpen}>
+          <svg className="cs__chev" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="cs__t">{s.title}</span>
+          <span className="cs__count">
+            {under.length ? <>{doneCount}<span className="cs__of">/{under.length}</span></> : `${subs.length} folder${subs.length !== 1 ? 's' : ''}`}
+          </span>
+        </button>
+        {/* A bar rather than only a fraction: whether a section is barely
+            started or nearly done is the thing being scanned for. */}
+        {under.length > 0 && (
+          <div className="cs__bar"><span style={{ width: `${Math.round((doneCount / under.length) * 100)}%` }} /></div>
+        )}
         {isOpen && (
-          <div className="section-body">
-            {vids.map((v) => <LessonRow key={v.id} v={v} />)}
+          <div className="cs__body">
+            {vids.map((v, i) => <LessonRow key={v.id} v={v} n={i + 1} />)}
             {res.map((r) => (
               <a className="lesson" key={r.id} href={r.pdf_url} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
                 <div className="tick" style={{ borderColor: 'transparent' }}>PDF</div>
@@ -737,7 +756,7 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
             ))}
             {subs.map((sub) => <VideoSection key={sub.id} s={sub} nested depth={depth + 1} />)}
             {vids.length === 0 && res.length === 0 && subs.length === 0 && (
-              <div style={{ padding: '14px 18px', color: 'var(--ink-faint)', fontSize: 13 }}>Empty.</div>
+              <div className="cs__empty">Nothing in here yet.</div>
             )}
           </div>
         )}
@@ -852,7 +871,7 @@ function VideoView({ video, resources, done, onBack, onToggle, sections = [], vi
   const lessonFile = !isPdfLesson && video.pdf_url ? files.find((f) => f.url === video.pdf_url) : null;
 
   return (
-    <div className="lesson">
+    <div className="lessonpage">
       <div className="lesson__main">
         <nav className="crumb">
           <button onClick={onBack}>Course</button>

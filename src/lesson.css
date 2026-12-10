@@ -1,11 +1,15 @@
-/* Lesson page: the video and what it is, with the rest of the module beside it
+/* Lesson page. The root class is .lessonpage, not .lesson: .lesson is the
+   course page's lesson ROW, and naming this one the same silently turned every
+   row in every course into a two-column grid.
+
+   Lesson page: the video and what it is, with the rest of the module beside it
    so a student can see how far through they are without leaving the lesson. */
 
-.lesson {
+.lessonpage {
   display: grid; grid-template-columns: minmax(0, 1fr) 300px;
   gap: 22px; align-items: start;
 }
-@media (max-width: 1040px) { .lesson { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1040px) { .lessonpage { grid-template-columns: minmax(0, 1fr); } }
 
 .crumb {
   display: flex; align-items: center; gap: 9px;

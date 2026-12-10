@@ -1,0 +1,88 @@
+/* Course contents.
+   Prefixed cs-/csr- rather than reusing .section-group and .lesson, which are
+   general names already in use elsewhere in the app — one of those collisions
+   is what turned every lesson row into a two-column grid. */
+
+.cs {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+/* Depth is carried by a left rule and an indent, not by a "Folder ·" prefix
+   repeated on every row. A nested group also drops its own border so the
+   nesting reads as one object rather than boxes inside boxes. */
+.cs--sub {
+  border: none; border-left: 2px solid var(--line);
+  border-radius: 0; background: none;
+  margin: 2px 0 2px 18px;
+}
+
+.cs__head {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 16px 18px; background: none; border: none; cursor: pointer;
+  font-family: inherit; color: var(--ink); text-align: left;
+  transition: background .14s;
+}
+.cs__head:hover { background: var(--panel-2); }
+.cs--sub .cs__head { padding: 11px 16px; }
+
+.cs__chev { flex: none; color: var(--ink-faint); transition: transform .18s ease; }
+.cs__head.is-open .cs__chev { transform: rotate(90deg); }
+
+.cs__t {
+  flex: 1; min-width: 0; font-size: 15px; font-weight: 600;
+  letter-spacing: .01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cs--sub .cs__t { font-size: 13.5px; font-weight: 500; color: var(--ink-soft); }
+
+.cs__count {
+  flex: none; font-family: var(--mono); font-size: 12.5px;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.cs__of { color: var(--ink-faint); }
+.cs--sub .cs__count { font-size: 11.5px; color: var(--ink-faint); }
+
+/* A hairline under the header. Full width at the top level so it reads as the
+   section's own progress; inset and thinner when nested. */
+.cs__bar { height: 2px; background: var(--bg-2); }
+.cs__bar > span { display: block; height: 100%; background: var(--lv, var(--gold)); transition: width .3s ease; }
+.cs--sub .cs__bar { margin-left: 16px; opacity: .55; }
+
+.cs__body { padding: 4px 0 8px; }
+.cs--sub .cs__body { padding: 2px 0 4px; }
+.cs__empty { padding: 14px 18px; color: var(--ink-faint); font-size: 13px; }
+
+/* Lesson rows. Numbered because lessons genuinely are a sequence — the number
+   is the same one the lesson page prints as "lesson 7". */
+.csr {
+  display: flex; align-items: center; gap: 14px;
+  padding: 11px 18px 11px 16px; cursor: pointer;
+  transition: background .13s;
+}
+.csr:hover { background: var(--panel-2); }
+
+.csr__n {
+  flex: none; width: 24px; text-align: center;
+  font-family: var(--mono); font-size: 12px;
+  font-variant-numeric: tabular-nums; color: var(--ink-faint);
+}
+.csr.is-done .csr__n { color: var(--green); font-size: 13px; }
+
+.csr__t {
+  flex: 1; min-width: 0; font-size: 14px; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.csr.is-done .csr__t { color: var(--ink-soft); }
+
+.csr__meta { flex: none; display: flex; align-items: center; gap: 9px; }
+.csr__go { font-size: 12.5px; font-weight: 600; color: var(--gold-soft); }
+.csr:hover .csr__go { text-decoration: underline; }
+
+@media (max-width: 620px) {
+  .csr { gap: 10px; padding-right: 12px; }
+  .csr__meta .pill { display: none; }
+  .cs--sub { margin-left: 10px; }
+}
