@@ -15,7 +15,11 @@ import './timed.css';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const TFS = ['1m', '2m', '3m', '5m', '15m', '30m', '1h', '4h'];
 const RRS = ['1:1', '1:1.5', '1:2', '1:3', '1:4', '1:5', '1:6', '1:10'];
-const ENTRY_MODELS = ['CSD', 'IFVG', 'BB', 'MSS'];
+// The entry models a book offers depend on which model it is for. The PM
+// session model is entered on an MSS or an IFVG only, so offering CSD and BB
+// there would invite entries against something the model does not use.
+const ENTRY_MODELS = { pmsession: ['MSS', 'IFVG'], default: ['CSD', 'IFVG', 'BB', 'MSS'] };
+const modelsFor = (kind) => ENTRY_MODELS[kind] || ENTRY_MODELS.default;
 const RESULTS = [
   { k: 'win', t: 'Hit TP' },
   { k: 'stopped', t: 'Stopped out' },
@@ -25,14 +29,24 @@ const RESULTS = [
 const ymd = (ms) => new Date(Number(ms)).toISOString().slice(0, 10);
 const pretty = (ms) => new Date(Number(ms)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
+// An ongoing book has no year to start at, so it opens on today.
 const blank = (year) => ({
   id: null,
-  trade_date: `${year}-01-02`,
+  trade_date: year ? `${year}-01-02` : new Date().toISOString().slice(0, 10),
   entry_time: '',
   opening_price: '',
   dr_swept: false,
   dr_opposing_swept: false,
   hit_opposing_dol: false,
+  exit_time: '',
+  lunch_high_sweep: false,
+  lunch_low_sweep: false,
+  lunch_dol_extended: false,
+  lunch_pips: '',
+  target_m15_fvg: false,
+  target_m15_erl: false,
+  entry_after_m15_fvg: false,
+  entry_after_m15_erl: false,
   dr_pips: '',
   entry_model: '',
   entry_tf: '',
@@ -77,7 +91,9 @@ export default function TimedRanges({ user }) {
         <div>
           <h1 className="tr__h">{data.label}</h1>
           <p className="tr__sub">
-            Backtesting {year}. Log every day of the year that presented a trade.
+            {data.ongoing
+              ? 'Log every session that presented a trade.'
+              : `Backtesting ${year}. Log every day of the year that presented a trade.`}
           </p>
         </div>
         <button className="btn" onClick={() => setEditing(blank(year))}>+ Log a backtest</button>
@@ -92,15 +108,15 @@ export default function TimedRanges({ user }) {
       <div className="tr__stats">
         <div className="tr__stat">
           <div className="tr__stat-v">{data.in_year}</div>
-          <div className="tr__stat-l">backtests logged in {year}</div>
+          <div className="tr__stat-l">{data.ongoing ? 'entries logged' : `backtests logged in ${year}`}</div>
         </div>
         <div className="tr__stat">
           <div className="tr__stat-v">{data.months_started}<span className="tr__stat-u">/12</span></div>
-          <div className="tr__stat-l">months started</div>
+          <div className="tr__stat-l">{data.ongoing ? 'months active' : 'months started'}</div>
         </div>
         <div className="tr__stat">
           <div className="tr__stat-v tr__stat-v--date">{data.furthest ? pretty(data.furthest) : '—'}</div>
-          <div className="tr__stat-l">furthest date reached</div>
+          <div className="tr__stat-l">{data.ongoing ? 'last entry' : 'furthest date reached'}</div>
         </div>
       </div>
 
@@ -118,14 +134,16 @@ export default function TimedRanges({ user }) {
         ))}
       </div>
 
-      <p className="tr__note">
-        Your mentor reviews these and decides when the year is done — not every
-        day of {year} presented a trade, so there is no total to count against.
-      </p>
+      {!data.ongoing && (
+        <p className="tr__note">
+          Your mentor reviews these and decides when the year is done — not every
+          day of {year} presented a trade, so there is no total to count against.
+        </p>
+      )}
 
       {data.entries.length === 0 ? (
         <div className="empty"><div className="big serif">Nothing logged yet</div>
-          <div>Start at the beginning of {year} and work forward.</div></div>
+          <div>{data.ongoing ? 'Log your first session.' : `Start at the beginning of ${year} and work forward.`}</div></div>
       ) : (
         <div className="tr__list">
           {data.entries.map((e) => (
@@ -134,18 +152,28 @@ export default function TimedRanges({ user }) {
               result: e.result || '', second_entry_tp: e.second_entry_tp || '',
               opening_price: e.opening_price || '',
               dr_swept: !!e.dr_swept, dr_opposing_swept: !!e.dr_opposing_swept,
+              lunch_high_sweep: !!e.lunch_high_sweep, lunch_low_sweep: !!e.lunch_low_sweep,
+              lunch_dol_extended: !!e.lunch_dol_extended, lunch_pips: e.lunch_pips ?? '',
+              exit_time: e.exit_time || '',
+              target_m15_fvg: !!e.target_m15_fvg, target_m15_erl: !!e.target_m15_erl,
+              entry_after_m15_fvg: !!e.entry_after_m15_fvg, entry_after_m15_erl: !!e.entry_after_m15_erl,
               hit_opposing_dol: !!e.hit_opposing_dol,
               dr_pips: e.dr_pips ?? '', entry_model: e.entry_model || '', entry_tf: e.entry_tf || '',
               ideal_tf: e.ideal_tf || '', rr: e.rr || '',
               entry_time: e.entry_time || '', notes: e.notes || '', shot_url: e.shot_url || '',
             })}>
-              <div className="tre__date">{pretty(e.trade_date)}{e.entry_time ? ` · ${e.entry_time}` : ''}</div>
+              <div className="tre__date">{pretty(e.trade_date)}{e.entry_time ? ` · ${e.entry_time}` : ''}{e.exit_time ? `–${e.exit_time}` : ''}</div>
               <div className="tre__mid">
                 {e.entry_model && <span className="tre__chip tre__chip--model">{e.entry_model}</span>}
                 {e.entry_tf && <span className="tre__chip">{e.entry_tf}</span>}
                 {e.ideal_tf && e.ideal_tf !== e.entry_tf && <span className="tre__chip">ideal {e.ideal_tf}</span>}
                 {e.rr && <span className="tre__chip">{e.rr}</span>}
                 {e.dr_pips != null && <span className="tre__chip">{e.dr_pips} pips</span>}
+                {e.lunch_pips != null && <span className="tre__chip">{e.lunch_pips} pips</span>}
+                {e.target_m15_fvg === true && <span className="tre__chip">→ M15 FVG</span>}
+                {e.target_m15_erl === true && <span className="tre__chip">→ M15 ERL</span>}
+                {e.lunch_high_sweep === true && <span className="tre__chip">lunch high swept</span>}
+                {e.lunch_low_sweep === true && <span className="tre__chip">lunch low swept</span>}
                 {e.dr_swept === true && <span className="tre__chip">swept</span>}
                 {e.dr_opposing_swept === true && <span className="tre__chip">opposing swept</span>}
                 {e.hit_opposing_dol === true && <span className="tre__chip">hit opposing DOL</span>}
@@ -163,7 +191,7 @@ export default function TimedRanges({ user }) {
 
       {editing && (
         <EntryModal
-          user={user} year={year} data={editing}
+          user={user} year={year} kind={data.range} data={editing}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); load(); }}
         />
@@ -210,7 +238,8 @@ function Tick({ label, value, onChange }) {
   );
 }
 
-function EntryModal({ user, year, data, onClose, onSaved }) {
+function EntryModal({ user, year, kind, data, onClose, onSaved }) {
+  const isPmSession = kind === 'pmsession';
   const [f, setF] = useState(data);
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
@@ -222,7 +251,8 @@ function EntryModal({ user, year, data, onClose, onSaved }) {
   // falls outside every month column and the student cannot see why.
   const dateOk = useMemo(() => {
     const d = new Date(`${f.trade_date}T00:00:00Z`);
-    return !Number.isNaN(d.getTime()) && d.getUTCFullYear() === year;
+    if (Number.isNaN(d.getTime())) return false;
+    return year ? d.getUTCFullYear() === year : true;
   }, [f.trade_date, year]);
 
   async function addShot(ev) {
@@ -269,14 +299,20 @@ function EntryModal({ user, year, data, onClose, onSaved }) {
           <div className="field">
             <label>Date backtested</label>
             <input type="date" value={f.trade_date} onChange={set('trade_date')}
-              min={`${year}-01-01`} max={`${year}-12-31`} />
+              min={year ? `${year}-01-01` : undefined} max={year ? `${year}-12-31` : undefined} />
           </div>
           <div className="field">
             <label>Time of entry</label>
             <input type="time" value={f.entry_time} onChange={set('entry_time')} />
           </div>
         </div>
-        {!dateOk && <p className="tr-warn">Pick a date inside {year} — that is the year being backtested.</p>}
+        {isPmSession && (
+          <div className="field">
+            <label>Time of exit</label>
+            <input type="time" value={f.exit_time} onChange={set('exit_time')} />
+          </div>
+        )}
+        {!dateOk && <p className="tr-warn">{year ? `Pick a date inside ${year} — that is the year being backtested.` : 'Pick a valid date.'}</p>}
 
         <div className="field">
           <label>Which opening price used, if any</label>
@@ -284,33 +320,73 @@ function EntryModal({ user, year, data, onClose, onSaved }) {
         </div>
 
         <div className="field">
-          <Tick label="Dealing range swept"
-            value={f.dr_swept} onChange={(v) => setF((s) => ({ ...s, dr_swept: v }))} />
-          <Tick label="Opposing dealing range swept while the trade was running"
-            value={f.dr_opposing_swept} onChange={(v) => setF((s) => ({ ...s, dr_opposing_swept: v }))} />
-          <Tick label="Price hit the opposing DOL"
-            value={f.hit_opposing_dol} onChange={(v) => setF((s) => ({ ...s, hit_opposing_dol: v }))} />
+          {isPmSession ? (
+            <>
+              <Tick label="Lunch high sweep"
+                value={f.lunch_high_sweep} onChange={(v) => setF((s) => ({ ...s, lunch_high_sweep: v }))} />
+              <Tick label="Lunch low sweep"
+                value={f.lunch_low_sweep} onChange={(v) => setF((s) => ({ ...s, lunch_low_sweep: v }))} />
+              <Tick label="Opposing lunch level hit as extended DOL"
+                value={f.lunch_dol_extended} onChange={(v) => setF((s) => ({ ...s, lunch_dol_extended: v }))} />
+            </>
+          ) : (
+            <>
+              <Tick label="Dealing range swept"
+                value={f.dr_swept} onChange={(v) => setF((s) => ({ ...s, dr_swept: v }))} />
+              <Tick label="Opposing dealing range swept while the trade was running"
+                value={f.dr_opposing_swept} onChange={(v) => setF((s) => ({ ...s, dr_opposing_swept: v }))} />
+              <Tick label="Price hit the opposing DOL"
+                value={f.hit_opposing_dol} onChange={(v) => setF((s) => ({ ...s, hit_opposing_dol: v }))} />
+            </>
+          )}
         </div>
 
-        <div className="field">
+        {isPmSession && (
+          <>
+            <div className="field">
+              <label>Lunch range (pips)</label>
+              <input type="number" inputMode="decimal" value={f.lunch_pips} onChange={set('lunch_pips')} placeholder="e.g. 38" />
+            </div>
+            <div className="field">
+              <label>Target</label>
+              <Tick label="Target M15 FVG"
+                value={f.target_m15_fvg} onChange={(v) => setF((s) => ({ ...s, target_m15_fvg: v }))} />
+              <Tick label="Target M15 ERL"
+                value={f.target_m15_erl} onChange={(v) => setF((s) => ({ ...s, target_m15_erl: v }))} />
+            </div>
+            <div className="field">
+              <label>Entry</label>
+              <Tick label="Entry after M15 FVG"
+                value={f.entry_after_m15_fvg} onChange={(v) => setF((s) => ({ ...s, entry_after_m15_fvg: v }))} />
+              <Tick label="Entry after M15 ERL"
+                value={f.entry_after_m15_erl} onChange={(v) => setF((s) => ({ ...s, entry_after_m15_erl: v }))} />
+            </div>
+          </>
+        )}
+
+        {!isPmSession && <div className="field">
           <label>Dealing range size (pips)</label>
           <input type="number" inputMode="decimal" value={f.dr_pips} onChange={set('dr_pips')} placeholder="e.g. 42" />
-        </div>
+        </div>}
 
         <div className="field">
           <label>Entry model</label>
           <select className="tr-select" value={f.entry_model}
             onChange={(e) => setF((s) => ({ ...s, entry_model: e.target.value }))}>
             <option value="">Choose one…</option>
-            {ENTRY_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}
+            {modelsFor(kind).map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </div>
 
-        <Picker label="Entry timeframe" options={TFS} value={f.entry_tf}
-          onChange={(v) => setF((s) => ({ ...s, entry_tf: v }))} />
+        {!isPmSession && (
+          <>
+            <Picker label="Entry timeframe" options={TFS} value={f.entry_tf}
+              onChange={(v) => setF((s) => ({ ...s, entry_tf: v }))} />
 
-        <Picker label="Which timeframe looks most ideal for entry" options={TFS} value={f.ideal_tf}
-          onChange={(v) => setF((s) => ({ ...s, ideal_tf: v }))} />
+            <Picker label="Which timeframe looks most ideal for entry" options={TFS} value={f.ideal_tf}
+              onChange={(v) => setF((s) => ({ ...s, ideal_tf: v }))} />
+          </>
+        )}
 
         <Picker label="Risk to reward" options={RRS} value={f.rr}
           onChange={(v) => setF((s) => ({ ...s, rr: v }))} />
