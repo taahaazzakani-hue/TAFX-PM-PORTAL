@@ -701,17 +701,30 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
     </div>
   );
 
-  // renders a normal section OR a subfolder (both hold videos directly)
-  const VideoSection = ({ s, nested }) => {
+  // Every lesson under a section, however deep, so a folder's count reflects
+  // what is actually inside it rather than only its direct children.
+  const allUnder = (sid) => {
+    const out = videos.filter((v) => v.section_id === sid);
+    for (const sub of subfoldersOf(sid)) out.push(...allUnder(sub.id));
+    return out;
+  };
+
+  // One component for every section, at any depth. It used to be two: a folder
+  // rendered its children as leaf sections, so anything three levels down —
+  // Core Concepts › Breakdowns › July — simply never rendered, and its videos
+  // were invisible on this page while still existing in the course.
+  const VideoSection = ({ s, nested, depth = 0 }) => {
     const vids = mainVideosIn(s.id);
-    const allVids = videos.filter((v) => v.section_id === s.id);
+    const subs = subfoldersOf(s.id);
     const res = resources.filter((r) => r.section_id === s.id);
-    const doneCount = allVids.filter((v) => watched.has(v.id)).length;
+    const under = allUnder(s.id);
+    const doneCount = under.filter((v) => watched.has(v.id)).length;
     const isOpen = !!open[s.id];
     return (
       <div className="section-group" key={s.id} style={nested ? { marginLeft: 18 } : undefined}>
         <div className={`section-head ${isOpen ? 'open' : ''}`} onClick={() => toggle(s.id)}>
-          <span className="chev">▶</span><span className="st">{nested ? 'Folder · ' : ''}{s.title}</span><span className="count">{doneCount}/{allVids.length} done</span>
+          <span className="chev">▶</span><span className="st">{nested ? 'Folder · ' : ''}{s.title}</span>
+          <span className="count">{under.length ? `${doneCount}/${under.length} done` : `${subs.length} folder${subs.length !== 1 ? 's' : ''}`}</span>
         </div>
         {isOpen && (
           <div className="section-body">
@@ -722,26 +735,10 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
                 <span className="l-title">{r.title}</span><span className="l-meta"><span className="pill pdf">Notes</span></span>
               </a>
             ))}
-            {vids.length === 0 && res.length === 0 && <div style={{ padding: '14px 18px', color: 'var(--ink-faint)', fontSize: 13 }}>Empty.</div>}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  // renders a folder → expands to subfolders
-  const FolderSection = ({ f }) => {
-    const subs = subfoldersOf(f.id);
-    const isOpen = !!open[f.id];
-    return (
-      <div className="section-group" key={f.id}>
-        <div className={`section-head ${isOpen ? 'open' : ''}`} onClick={() => toggle(f.id)}>
-          <span className="chev">▶</span><span className="st">Folder · {f.title}</span><span className="count">{subs.length} folder{subs.length !== 1 ? 's' : ''}</span>
-        </div>
-        {isOpen && (
-          <div className="section-body" style={{ paddingTop: 8, paddingBottom: 8 }}>
-            {subs.length === 0 ? <div style={{ padding: '10px 18px', color: 'var(--ink-faint)', fontSize: 13 }}>Coming soon.</div>
-              : subs.map((sub) => <VideoSection key={sub.id} s={sub} nested />)}
+            {subs.map((sub) => <VideoSection key={sub.id} s={sub} nested depth={depth + 1} />)}
+            {vids.length === 0 && res.length === 0 && subs.length === 0 && (
+              <div style={{ padding: '14px 18px', color: 'var(--ink-faint)', fontSize: 13 }}>Empty.</div>
+            )}
           </div>
         )}
       </div>
@@ -767,7 +764,7 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
       )}
       {topLevel.map((s) => locked(s.id)
         ? <LockedNotice key={s.id} title={s.title} />
-        : s.is_folder ? <FolderSection key={s.id} f={s} /> : <VideoSection key={s.id} s={s} />)}
+        : <VideoSection key={s.id} s={s} />)}
     </div>
   );
 }
