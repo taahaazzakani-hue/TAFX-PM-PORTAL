@@ -101,7 +101,10 @@ export default function TimedRanges({ user }) {
 
       {data.complete && (
         <div className="tr__won">
-          <strong>{year} signed off.</strong> Your mentor has marked the year complete — the funded account is yours.
+          <strong>{year} signed off.</strong>{' '}
+          {data.range === 'pmsession'
+            ? `Every part of ${year} you set out to cover is marked done.`
+            : 'Your mentor has marked the year complete — the funded account is yours.'}
         </div>
       )}
 
@@ -136,8 +139,9 @@ export default function TimedRanges({ user }) {
 
       {!data.ongoing && (
         <p className="tr__note">
-          Your mentor reviews these and decides when the year is done — not every
-          day of {year} presented a trade, so there is no total to count against.
+          {data.range === 'pmsession'
+            ? `Not every day of ${year} presented a trade, so there is no total to count against — the month columns show where the gaps are.`
+            : `Your mentor reviews these and decides when the year is done — not every day of ${year} presented a trade, so there is no total to count against.`}
         </p>
       )}
 
