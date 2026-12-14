@@ -32,7 +32,7 @@ const CUR_SYM = (c) => (c === 'USD' ? '$' : 'R');
 
 export default function Journal({ user, confluences, readOnly = false, preloaded = null }) {
   const myLevels = user.levels || [];
-  const [level, setLevel] = useState(myLevels[0] || 'beginner');
+  const [level, setLevel] = useState(null);
   const [data, setData] = useState(preloaded);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -70,8 +70,28 @@ export default function Journal({ user, confluences, readOnly = false, preloaded
 
   const JOURNAL_LEVELS = ['beginner', 'intermediate', 'advanced', 'advanced2', '1v1'];
   const levelsToShow = readOnly ? JOURNAL_LEVELS : myLevels.filter((l) => JOURNAL_LEVELS.includes(l));
-  const activeLevel = levelsToShow.includes(level) ? level : (levelsToShow[0] || 'beginner');
+  // Open on the stage the student last logged against. The tab used to default
+  // to whichever stage sat first in their levels array, which is an arbitrary
+  // order — so a student could log two entries on one tab, come back the next
+  // day to a different default, log twelve more there, and reasonably believe
+  // the first two had been lost. Nothing was ever lost; it was filed behind a
+  // tab they were not looking at.
+  //
+  // Derived from the entries rather than remembered in the browser, so it
+  // follows the student to another device.
+  let lastLogged = null;
+  for (const e of data.entries) {
+    if (!levelsToShow.includes(e.level)) continue;
+    if (!lastLogged || Number(e.created_at) > Number(lastLogged.created_at)) lastLogged = e;
+  }
+  const activeLevel = levelsToShow.includes(level)
+    ? level
+    : (lastLogged?.level || levelsToShow[0] || 'beginner');
   const levelEntries = data.entries.filter((e) => e.level === activeLevel);
+  // Entries sitting on the other tabs, so an empty page can say where they are
+  // instead of looking like data loss.
+  const elsewhereCount = data.entries.filter(
+    (e) => e.level !== activeLevel && levelsToShow.includes(e.level)).length;
   // Date range first, so the trade log, analytics and sessions all agree.
   // Both ends inclusive: "to" covers the whole of that day in SAST.
   const fromMs = range.from ? Date.parse(range.from + 'T00:00:00+02:00') : null;
@@ -196,7 +216,12 @@ export default function Journal({ user, confluences, readOnly = false, preloaded
           {entries.length === 0 ? (
             ranged
               ? <div className="empty"><div className="big serif">No trades in those dates</div><div>You have {levelEntries.length} trade{levelEntries.length !== 1 ? 's' : ''} at this level outside the range. Widen the dates or clear the filter.</div></div>
-              : <div className="empty"><div className="big serif">No trades logged{readOnly ? '' : ' yet'}</div>{!readOnly && <div>Add your first entry to start building your stats.</div>}</div>
+              : <div className="empty">
+                <div className="big serif">No trades logged{readOnly ? '' : ' yet'}</div>
+                {elsewhereCount > 0
+                  ? <div>Nothing at this stage. You have {elsewhereCount} entr{elsewhereCount === 1 ? 'y' : 'ies'} logged under {levelsToShow.length > 2 ? 'other stages' : 'the other stage'} — switch stage above to see {elsewhereCount === 1 ? 'it' : 'them'}.</div>
+                  : (!readOnly && <div>Add your first entry to start building your stats.</div>)}
+              </div>
           ) : logEntries.length === 0 ? (
             <div className="empty"><div>No trades match your search.</div></div>
           ) : (
