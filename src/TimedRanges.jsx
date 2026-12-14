@@ -18,6 +18,8 @@ const RRS = ['1:1', '1:1.5', '1:2', '1:3', '1:4', '1:5', '1:6', '1:10'];
 // The entry models a book offers depend on which model it is for. The PM
 // session model is entered on an MSS or an IFVG only, so offering CSD and BB
 // there would invite entries against something the model does not use.
+const SESSIONS = [{ k: 'london', t: 'London' }, { k: 'newyork', t: 'New York' }];
+const SESSION_LABEL = { london: 'London', newyork: 'New York' };
 const ENTRY_MODELS = { pmsession: ['MSS', 'IFVG'], default: ['CSD', 'IFVG', 'BB', 'MSS'] };
 const modelsFor = (kind) => ENTRY_MODELS[kind] || ENTRY_MODELS.default;
 const RESULTS = [
@@ -32,6 +34,7 @@ const pretty = (ms) => new Date(Number(ms)).toLocaleDateString(undefined, { day:
 // An ongoing book has no year to start at, so it opens on today.
 const blank = (year) => ({
   id: null,
+  session: '',
   trade_date: year ? `${year}-01-02` : new Date().toISOString().slice(0, 10),
   entry_time: '',
   opening_price: '',
@@ -117,6 +120,15 @@ export default function TimedRanges({ user }) {
           <div className="tr__stat-v">{data.months_started}<span className="tr__stat-u">/12</span></div>
           <div className="tr__stat-l">{data.ongoing ? 'months active' : 'months started'}</div>
         </div>
+        {data.multi && (
+          <div className="tr__stat">
+            <div className="tr__stat-v tr__stat-v--date">
+              {data.by_session?.london || 0} <span className="tr__stat-u">LDN</span>
+              {'  '}{data.by_session?.newyork || 0} <span className="tr__stat-u">NY</span>
+            </div>
+            <div className="tr__stat-l">split by session</div>
+          </div>
+        )}
         <div className="tr__stat">
           <div className="tr__stat-v tr__stat-v--date">{data.furthest ? pretty(data.furthest) : '—'}</div>
           <div className="tr__stat-l">{data.ongoing ? 'last entry' : 'furthest date reached'}</div>
@@ -153,6 +165,7 @@ export default function TimedRanges({ user }) {
           {data.entries.map((e) => (
             <button className="tre" key={e.id} onClick={() => setEditing({
               ...blank(year), ...e, trade_date: ymd(e.trade_date),
+              session: SESSION_LABEL[e.range_kind] ? e.range_kind : '',
               result: e.result || '', second_entry_tp: e.second_entry_tp || '',
               opening_price: e.opening_price || '',
               dr_swept: !!e.dr_swept, dr_opposing_swept: !!e.dr_opposing_swept,
@@ -168,6 +181,9 @@ export default function TimedRanges({ user }) {
             })}>
               <div className="tre__date">{pretty(e.trade_date)}{e.entry_time ? ` · ${e.entry_time}` : ''}{e.exit_time ? `–${e.exit_time}` : ''}</div>
               <div className="tre__mid">
+                {data.multi && SESSION_LABEL[e.range_kind] && (
+                  <span className="tre__chip tre__chip--model">{SESSION_LABEL[e.range_kind]}</span>
+                )}
                 {e.entry_model && <span className="tre__chip tre__chip--model">{e.entry_model}</span>}
                 {e.entry_tf && <span className="tre__chip">{e.entry_tf}</span>}
                 {e.ideal_tf && e.ideal_tf !== e.entry_tf && <span className="tre__chip">ideal {e.ideal_tf}</span>}
@@ -244,6 +260,7 @@ function Tick({ label, value, onChange }) {
 
 function EntryModal({ user, year, kind, data, onClose, onSaved }) {
   const isPmSession = kind === 'pmsession';
+  const isMulti = kind === 'both';
   const [f, setF] = useState(data);
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
@@ -272,6 +289,7 @@ function EntryModal({ user, year, kind, data, onClose, onSaved }) {
 
   async function save() {
     if (!dateOk) return;
+    if (isMulti && !f.session) { setMsg('Pick which session this entry is for.'); return; }
     setBusy(true); setMsg('');
     try {
       await callTimed('save', {
@@ -298,6 +316,11 @@ function EntryModal({ user, year, kind, data, onClose, onSaved }) {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal tr-modal" onClick={(e) => e.stopPropagation()}>
         <h3>{f.id ? 'Edit backtest' : 'Log a backtest'}</h3>
+
+        {isMulti && (
+          <Picker label="Which session" options={SESSIONS} value={f.session}
+            onChange={(v) => setF((s) => ({ ...s, session: v }))} />
+        )}
 
         <div className="tr-two">
           <div className="field">
@@ -436,7 +459,7 @@ function EntryModal({ user, year, kind, data, onClose, onSaved }) {
         <div className="modal-actions">
           {f.id && <button className="btn ghost bad" onClick={remove} disabled={busy}>Delete</button>}
           <button className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
-          <button className="btn" onClick={save} disabled={busy || up || !dateOk}>
+          <button className="btn" onClick={save} disabled={busy || up || !dateOk || (isMulti && !f.session)}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </div>
