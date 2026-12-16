@@ -652,62 +652,75 @@ function CourseView({ course, sections, videos, resources, watched, progress, on
     );
   };
 
-  const LockedNotice = ({ title }) => (
-    <div className="card" style={{ opacity: .96 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <h3 style={{ margin: 0, color: 'var(--ink-faint)' }}>{title}</h3>
-        <span className="status-tag s-pending" style={{ marginLeft: 'auto' }}>Locked</span>
-      </div>
-      <p style={{ color: 'var(--ink-soft)', fontSize: 13.5, marginTop: 8 }}>
-        {gate?.not_yet_open
-          ? `The TA Model backtest assignment opens ${gate.starts_label || 'soon'}. Everyone starts from zero — only backtests logged from then count.`
-          : (gate?.locked_message || 'Complete the assignment to unlock this section.')}
-      </p>
-      {!gate?.not_yet_open && (gate?.weekends || []).length > 0 && (
-        <>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-            {gate.weekends.map((w) => (
-              <span key={w.n} className="status-tag" title={w.label} style={{
-                border: '1px solid var(--line)',
-                color: w.state === 'complete' ? 'var(--green)'
-                  : w.state === 'missed' ? 'var(--red)'
-                  : w.state === 'open' ? 'var(--gold)' : 'var(--ink-faint)',
-                fontWeight: w.state === 'open' ? 700 : 500,
-              }}>
-                {w.state === 'complete' ? '\u2713 ' : w.state === 'missed' ? '\u2717 ' : ''}W{w.n} {w.done}/{w.target}
-              </span>
-            ))}
-          </div>
-          <p style={{ fontSize: 13, color: 'var(--gold-soft)', marginTop: 8, fontWeight: 600 }}>
-            {gate.weekends_complete} of {gate.weekends_total} complete
-          </p>
-          {gate.current_weekend && (
-            <p style={{ fontSize: 12.5, color: 'var(--ink-soft)', marginTop: 4 }}>
-              {gate.current_weekend.state === 'open'
-                ? `Weekend ${gate.current_weekend.n} is open \u2014 ${gate.current_weekend.remaining} more to go. Closes ${gate.current_weekend.label}.`
-                : `Weekend ${gate.current_weekend.n} opens ${gate.current_weekend.label}. Backtests only count inside that window.`}
+  const LockedNotice = ({ title }) => {
+    // A section can be locked for two unrelated reasons. One is the backtest
+    // assignment, which the student unlocks by doing the work — so the notice
+    // shows the windows, the count and a way into the assignment. The other is
+    // that the section simply is not part of what they have access to. Showing
+    // them an assignment there would be pointing at a door with no handle:
+    // nothing they do makes it open.
+    const isAccess = gate?.reason === 'access';
+    return (
+      <div className="card" style={{ opacity: .96 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <h3 style={{ margin: 0, color: 'var(--ink-faint)' }}>{title}</h3>
+          <span className="status-tag s-pending" style={{ marginLeft: 'auto' }}>
+            {isAccess ? 'Not included' : 'Locked'}
+          </span>
+        </div>
+        <p style={{ color: 'var(--ink-soft)', fontSize: 13.5, marginTop: 8 }}>
+          {isAccess
+            ? (gate?.locked_message || 'This part of the stage is not included in your access.')
+            : gate?.not_yet_open
+              ? `The TA Model backtest assignment opens ${gate.starts_label || 'soon'}. Everyone starts from zero — only backtests logged from then count.`
+              : (gate?.locked_message || 'Complete the assignment to unlock this section.')}
+        </p>
+        {!isAccess && !gate?.not_yet_open && (gate?.weekends || []).length > 0 && (
+          <>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+              {gate.weekends.map((w) => (
+                <span key={w.n} className="status-tag" title={w.label} style={{
+                  border: '1px solid var(--line)',
+                  color: w.state === 'complete' ? 'var(--green)'
+                    : w.state === 'missed' ? 'var(--red)'
+                    : w.state === 'open' ? 'var(--gold)' : 'var(--ink-faint)',
+                  fontWeight: w.state === 'open' ? 700 : 500,
+                }}>
+                  {w.state === 'complete' ? '\u2713 ' : w.state === 'missed' ? '\u2717 ' : ''}W{w.n} {w.done}/{w.target}
+                </span>
+              ))}
+            </div>
+            <p style={{ fontSize: 13, color: 'var(--gold-soft)', marginTop: 8, fontWeight: 600 }}>
+              {gate.weekends_complete} of {gate.weekends_total} complete
             </p>
-          )}
-          <p style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 4 }}>
-            Unlocks at {gate?.required || 40} \u2014 {gate?.backtests_logged || 0} logged, {gate?.weekends_complete || 0} of {gate?.weekends_total || 4} weekends complete.
+            {gate.current_weekend && (
+              <p style={{ fontSize: 12.5, color: 'var(--ink-soft)', marginTop: 4 }}>
+                {gate.current_weekend.state === 'open'
+                  ? `Weekend ${gate.current_weekend.n} is open \u2014 ${gate.current_weekend.remaining} more to go. Closes ${gate.current_weekend.label}.`
+                  : `Weekend ${gate.current_weekend.n} opens ${gate.current_weekend.label}. Backtests only count inside that window.`}
+              </p>
+            )}
+            <p style={{ fontSize: 12.5, color: 'var(--ink-faint)', marginTop: 4 }}>
+              Unlocks at {gate?.required || 40} — {gate?.backtests_logged || 0} logged, {gate?.weekends_complete || 0} of {gate?.weekends_total || 4} weekends complete.
+            </p>
+          </>
+        )}
+        {isAccess ? null : gate?.not_yet_open ? (
+          <p style={{ fontSize: 12.5, color: 'var(--gold-soft)', marginTop: 6 }}>
+            Use the time until then to watch THE TA MODEL videos.
           </p>
-        </>
-      )}
-      {gate?.not_yet_open ? (
-        <p style={{ fontSize: 12.5, color: 'var(--gold-soft)', marginTop: 6 }}>
-          Use the time until then to watch THE TA MODEL videos.
-        </p>
-      ) : gate?.submission_status === 'submitted' ? (
-        <p style={{ fontSize: 12.5, color: 'var(--gold-soft)', marginTop: 6 }}>
-          Your assignment is with Taaha for review.
-        </p>
-      ) : (
-        <button className="btn" style={{ width: 'auto', padding: '10px 18px', marginTop: 12 }} onClick={onGoHomework}>
-          Open the assignment
-        </button>
-      )}
-    </div>
-  );
+        ) : gate?.submission_status === 'submitted' ? (
+          <p style={{ fontSize: 12.5, color: 'var(--gold-soft)', marginTop: 6 }}>
+            Your assignment is with Taaha for review.
+          </p>
+        ) : (
+          <button className="btn" style={{ width: 'auto', padding: '10px 18px', marginTop: 12 }} onClick={onGoHomework}>
+            Open the assignment
+          </button>
+        )}
+      </div>
+    );
+  };
 
   // Every lesson under a section, however deep, so a folder's count reflects
   // what is actually inside it rather than only its direct children.
