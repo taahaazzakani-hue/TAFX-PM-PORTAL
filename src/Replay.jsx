@@ -62,7 +62,11 @@ function killzoneFor(date) {
   return '';
 }
 
-export default function Replay({ user }) {
+// hud and panel let a caller wrap the replay in something that needs the same
+// bars — the prop-firm challenge, so far. Replay stays a chart: it reports
+// which bar is showing and renders what it is handed, and knows nothing about
+// accounts or rules.
+export default function Replay({ user, hud, panel, onBarChange }) {
   const [index, setIndex] = useState(null);
   const [err, setErr] = useState(null);
 
@@ -393,6 +397,12 @@ export default function Replay({ user }) {
 
   const atEnd = shown !== null && shown >= bars.length;
   const current = bars[(shown === null ? bars.length : shown) - 1];
+
+  // Reported on the bar's own time rather than on the array index, so a
+  // timeframe change that lands on the same candle does not read as a new one.
+  useEffect(() => {
+    if (onBarChange && current) onBarChange(current, shown);
+  }, [current?.time, current?.close, shown, onBarChange]);
   const clockDate = current ? new Date((current.time + offset) * 1000) : null;
   const clock = clockDate ? clockDate.toISOString().replace('T', ' ').slice(0, 16) : '—';
   clockRef.current = clock === '—' ? '' : clock;
@@ -435,6 +445,7 @@ export default function Replay({ user }) {
           ? { background: 'var(--bg-2)', padding: 14, display: 'flex', flexDirection: 'column', height: '100%', position: 'relative' }
           : { position: 'relative' }}
       >
+        {hud}
         {/* same two rows, same order, as Live Charts */}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
           {Object.keys(index.symbols).map((s) => (
