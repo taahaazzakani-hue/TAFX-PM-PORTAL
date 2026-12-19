@@ -11,7 +11,7 @@ import { callGates, callBookings } from './api.js';
 import Profile from './Profile.jsx';
 import RiskCalculator from './RiskCalculator.jsx';
 import Charts from './Charts.jsx';
-import Challenge from './Challenge.jsx';
+import ReplayShell from './ReplayShell.jsx';
 import Replay from './Replay.jsx';
 import { IcGrid, IcBook, IcGem, IcJournal, IcClipboard, IcPercent, IcUser, IcSearch, IcChevron, IcTrophy, IcCalendar, IcTag, IcChart, IcVideo, IcTimer } from './Icons.jsx';
 import Leaderboard from './Leaderboard.jsx';
@@ -355,7 +355,6 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
             </div>
           )}
           {canSeeCharts && <NavItem id="charts" icon={<IcChart />} label="Live Charts" />}
-          {canSeeCharts && <NavItem id="challenge" icon={<IcChart />} label="Challenge" />}
           {canSeeCharts && <NavItem id="replay" icon={<IcVideo />} label="Bar Replay" />}
           {hasJournal && <NavItem id="journal" icon={<IcJournal />} label="Journal" />}
           {hasJournal && <NavItem id="leaderboard" icon={<IcTrophy />} label="Student Leaderboard" />}
@@ -379,7 +378,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
       <main className="main">
         <div className="topbar">
           <button className="burger" onClick={() => setNavOpen(true)}>☰</button>
-          <h2>{view === 'dashboard' ? 'Home' : view === 'pm' ? 'Private Mentorship' : view === 'learn' ? (activeVideo ? 'Lesson' : course?.title || 'Learning') : view === 'leaderboard' ? 'Student Leaderboard' : view === 'journal' ? 'Trading Journal' : view === 'timed' ? (timed?.label || 'Timed Ranges') : view === 'homework' ? 'Homework' : view === 'calculator' ? 'Risk Management' : view === 'bookings' ? 'Book a 1v1' : view === 'charts' ? 'Live Charts' : view === 'challenge' ? 'Challenge' : view === 'replay' ? 'Bar Replay' : view === 'broker' ? 'Recommended Broker' : 'Profile'}</h2>
+          <h2>{view === 'dashboard' ? 'Home' : view === 'pm' ? 'Private Mentorship' : view === 'learn' ? (activeVideo ? 'Lesson' : course?.title || 'Learning') : view === 'leaderboard' ? 'Student Leaderboard' : view === 'journal' ? 'Trading Journal' : view === 'timed' ? (timed?.label || 'Timed Ranges') : view === 'homework' ? 'Homework' : view === 'calculator' ? 'Risk Management' : view === 'bookings' ? 'Book a 1v1' : view === 'charts' ? 'Live Charts' : view === 'replay' ? 'Bar Replay' : view === 'broker' ? 'Recommended Broker' : 'Profile'}</h2>
         </div>
         <div className="content">
           <BillingNotice billing={user.billing} user={user} />
@@ -402,8 +401,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {view === 'homework' && <Homework user={user} />}
           {view === 'calculator' && <RiskCalculator />}
           {view === 'charts' && canSeeCharts && <Charts user={user} />}
-          {view === 'challenge' && canSeeCharts && <Challenge user={user} />}
-          {view === 'replay' && canSeeCharts && <Replay user={user} />}
+          {view === 'replay' && canSeeCharts && <ReplayShell user={user} canChallenge={canSeeCharts} />}
           {view === 'bookings' && <Bookings user={user} onLeave={() => setView('dashboard')} />}
           {view === 'broker' && <Broker />}
           {view === 'profile' && <Profile user={user} initialNotice={discordReturn} onUpdated={(u) => { const merged = { ...user, ...u }; setUser(merged); onUpdated && onUpdated(merged); }} />}

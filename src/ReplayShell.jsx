@@ -7,13 +7,16 @@ import {
 } from './challenge.js';
 import './challenge.css';
 
-// Prop-firm practice: the replay, with an account and a rule set wrapped round
-// it. The arithmetic and the rules live in challenge.js and are tested there;
-// this file is the screen.
+// Bar Replay, with an optional prop-firm account wrapped round it.
 //
-// Rules are set per session rather than copied from one firm, so a challenge
-// can be made to match whichever firm a student is actually sitting, or a
-// standard of your own.
+// The challenge is not a place of its own — it is a mode the replay can be
+// put into, because the thing being practised is reading the chart, and
+// sending someone to a different screen to do that would have split the
+// tool in two. With no challenge running this renders the replay exactly as
+// it was, plus one strip of controls.
+//
+// The arithmetic and the rules live in challenge.js and are tested there;
+// this file is the screen.
 
 const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(Number(n) || 0)
   .toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -23,95 +26,93 @@ const dayKeyOf = (ms) => new Date(Number(ms) * 1000).toISOString().slice(0, 10);
 const SIZES = [25000, 50000, 100000, 150000];
 const LOTS = [0.1, 0.25, 0.5, 1, 2, 5];
 
-export default function Challenge({ user }) {
-  const [view, setView] = useState('list');   // list | create | run
-  const [sessions, setSessions] = useState(null);
-  const [enabled, setEnabled] = useState(true);
-  const [active, setActive] = useState(null);
-  const [err, setErr] = useState('');
+export default function ReplayShell({ user, canChallenge }) {
+  const [record, setRecord] = useState(null);   // the running session, if any
+  const [sessions, setSessions] = useState([]);
+  const [enabled, setEnabled] = useState(false);
+  const [open, setOpen] = useState(null);       // 'new' | 'saved' | null
 
   const load = useCallback(() => {
+    if (!canChallenge) return;
     callChallenge('list', { user_id: user.id })
       .then((d) => {
-        if (d && d.enabled === false) { setEnabled(false); setSessions([]); return; }
+        if (d && d.enabled === false) { setEnabled(false); return; }
+        setEnabled(true);
         setSessions(d.sessions || []);
       })
-      .catch(() => setErr('Could not load your sessions.'));
-  }, [user.id]);
+      .catch(() => {});
+  }, [user.id, canChallenge]);
 
   useEffect(() => { load(); }, [load]);
 
-  if (!enabled) {
-    return (
-      <div className="empty">
-        <div className="big serif">Not available yet</div>
-        <div>Challenge mode is still being tested.</div>
-      </div>
-    );
-  }
-  if (err) return <div className="empty"><div className="big serif">{err}</div></div>;
-  if (sessions === null) return <div className="spinner" />;
+  if (!canChallenge || !enabled) return <Replay user={user} />;
 
-  if (view === 'run' && active) {
-    return <RunSession user={user} record={active}
-      onExit={() => { setActive(null); setView('list'); load(); }} />;
+  if (record) {
+    return <RunSession user={user} record={record}
+      onExit={() => { setRecord(null); setOpen(null); load(); }} />;
   }
-  if (view === 'create') {
-    return <CreateSession user={user}
-      onCancel={() => setView('list')}
-      onStarted={(rec) => { setActive(rec); setView('run'); }} />;
-  }
+
+  const strip = (
+    <div className="chg-strip">
+      <span className="chg-strip__l">Challenge</span>
+      <span className="chg-strip__s">Not running</span>
+      <span className="hud__spacer" />
+      {sessions.length > 0 && (
+        <button className="chg-strip__b" onClick={() => setOpen(open === 'saved' ? null : 'saved')}>
+          Saved sessions ({sessions.length})
+        </button>
+      )}
+      <button className="chg-strip__b is-go" onClick={() => setOpen(open === 'new' ? null : 'new')}>
+        {open === 'new' ? 'Cancel' : 'Start a challenge'}
+      </button>
+    </div>
+  );
+
+  const panel = open === 'new' ? (
+    <CreateSession user={user} onStarted={(rec) => { setRecord(rec); setOpen(null); }} />
+  ) : open === 'saved' ? (
+    <SavedList sessions={sessions} onPick={async (id) => {
+      const d = await callChallenge('get', { user_id: user.id, id });
+      if (d?.session) { setRecord(d.session); setOpen(null); }
+    }} />
+  ) : null;
 
   return (
-    <div className="chg">
-      <div className="chg__head">
-        <div>
-          <h1 className="chg__h">Practise the evaluation</h1>
-          <p className="chg__sub">
-            Trade the replay against a profit target and a drawdown limit, and
-            find out whether the plan survives a full challenge before it costs
-            you a fee.
-          </p>
-        </div>
-        <button className="btn" onClick={() => setView('create')}>+ New challenge</button>
-      </div>
-
-      {sessions.length === 0 ? (
-        <div className="empty">
-          <div className="big serif">No challenges yet</div>
-          <div>Start one and it waits here, on the bar you left it on.</div>
-        </div>
-      ) : (
-        <div className="chg__list">
-          {sessions.map((s) => {
-            const net = (s.balance ?? s.config?.account_size ?? 0) - (s.config?.account_size ?? 0);
-            return (
-              <button className="chgr" key={s.id} onClick={async () => {
-                const d = await callChallenge('get', { user_id: user.id, id: s.id });
-                if (d?.session) { setActive(d.session); setView('run'); }
-              }}>
-                <span className={`chgr__st is-${s.status}`}>
-                  {s.status === 'passed' ? 'Passed' : s.status === 'failed' ? 'Failed'
-                    : s.status === 'ended' ? 'Ended' : 'In progress'}
-                </span>
-                <span className="chgr__t">
-                  {s.name || `${INSTRUMENT_LABEL[s.instrument] || s.instrument} · ${short(s.config?.account_size)}`}
-                </span>
-                <span className="chgr__meta">
-                  <span className={net >= 0 ? 'is-up' : 'is-down'}>{money(net)}</span>
-                  <span>{s.trades} trade{s.trades !== 1 ? 's' : ''}</span>
-                  <span>{new Date(Number(s.started_at)).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+    <div>
+      {strip}
+      {panel}
+      <Replay user={user} />
     </div>
   );
 }
 
-function CreateSession({ user, onCancel, onStarted }) {
+function SavedList({ sessions, onPick }) {
+  return (
+    <div className="chg-saved">
+      {sessions.map((s) => {
+        const net = (s.balance ?? s.config?.account_size ?? 0) - (s.config?.account_size ?? 0);
+        return (
+          <button className="chgr" key={s.id} onClick={() => onPick(s.id)}>
+            <span className={`chgr__st is-${s.status}`}>
+              {s.status === 'passed' ? 'Passed' : s.status === 'failed' ? 'Failed'
+                : s.status === 'ended' ? 'Ended' : 'In progress'}
+            </span>
+            <span className="chgr__t">
+              {s.name || `${INSTRUMENT_LABEL[s.instrument] || s.instrument} · ${short(s.config?.account_size)}`}
+            </span>
+            <span className="chgr__meta">
+              <span className={net >= 0 ? 'is-up' : 'is-down'}>{money(net)}</span>
+              <span>{s.trades} trade{s.trades !== 1 ? 's' : ''}</span>
+              <span>{new Date(Number(s.started_at)).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function CreateSession({ user, onStarted }) {
   const [f, setF] = useState({
     name: '',
     instrument: 'USTECH100M',
@@ -158,15 +159,8 @@ function CreateSession({ user, onCancel, onStarted }) {
   }
 
   return (
-    <div className="chg">
-      <div className="chg__head">
-        <div>
-          <h1 className="chg__h">New challenge</h1>
-          <p className="chg__sub">The rules are yours to set, so this can match whichever firm you are sitting.</p>
-        </div>
-      </div>
-
-      <div className="chg-form">
+    <div className="chg-form">
+      <div className="chg-form__two">
         <div className="field">
           <label>Instrument</label>
           <div className="chg-chips">
@@ -176,7 +170,6 @@ function CreateSession({ user, onCancel, onStarted }) {
             ))}
           </div>
         </div>
-
         <div className="field">
           <label>Account size</label>
           <div className="chg-chips">
@@ -185,62 +178,63 @@ function CreateSession({ user, onCancel, onStarted }) {
                 onClick={() => setF((s) => ({ ...s, account_size: v }))}>{short(v)}</button>
             ))}
           </div>
-          <input type="number" value={f.account_size} onChange={num('account_size')} style={{ marginTop: 8 }} />
         </div>
+      </div>
 
-        <div className="chg-two">
-          <div className="field"><label>Profit target</label>
-            <input type="number" value={f.profit_target} onChange={num('profit_target')} /></div>
-          <div className="field"><label>Max loss (to the floor)</label>
-            <input type="number" value={f.max_loss} onChange={num('max_loss')} /></div>
+      <div className="chg-form__two">
+        <div className="field"><label>Profit target</label>
+          <input type="number" value={f.profit_target} onChange={num('profit_target')} /></div>
+        <div className="field"><label>Max loss (to the floor)</label>
+          <input type="number" value={f.max_loss} onChange={num('max_loss')} /></div>
+      </div>
+
+      <div className="field">
+        <label>How the drawdown floor moves</label>
+        <div className="chg-chips">
+          {DRAWDOWN_KINDS.map((d) => (
+            <button key={d.k} type="button" className={`chg-chip${f.drawdown_kind === d.k ? ' is-on' : ''}`}
+              onClick={() => setF((s) => ({ ...s, drawdown_kind: d.k }))}>{d.t}</button>
+          ))}
         </div>
+        <p className="chg-hint">{DRAWDOWN_KINDS.find((d) => d.k === f.drawdown_kind)?.hint}</p>
+      </div>
 
-        <div className="field">
-          <label>How the drawdown floor moves</label>
-          <div className="chg-chips">
-            {DRAWDOWN_KINDS.map((d) => (
-              <button key={d.k} type="button" className={`chg-chip${f.drawdown_kind === d.k ? ' is-on' : ''}`}
-                onClick={() => setF((s) => ({ ...s, drawdown_kind: d.k }))}>{d.t}</button>
-            ))}
-          </div>
-          <p className="chg-hint">{DRAWDOWN_KINDS.find((d) => d.k === f.drawdown_kind)?.hint}</p>
-        </div>
+      <div className="chg-form__two">
+        <div className="field"><label>Daily loss limit <span className="chg-opt">0 for none</span></label>
+          <input type="number" value={f.daily_loss} onChange={num('daily_loss')} /></div>
+        <div className="field"><label>Max lots open <span className="chg-opt">0 for no cap</span></label>
+          <input type="number" step="0.01" value={f.max_lots} onChange={num('max_lots')} /></div>
+      </div>
 
-        <div className="chg-two">
-          <div className="field"><label>Daily loss limit <span className="chg-opt">0 for none</span></label>
-            <input type="number" value={f.daily_loss} onChange={num('daily_loss')} /></div>
-          <div className="field"><label>Max lots open <span className="chg-opt">0 for no cap</span></label>
-            <input type="number" step="0.01" value={f.max_lots} onChange={num('max_lots')} /></div>
-        </div>
+      <div className="chg-form__two">
+        <div className="field"><label>Day limit <span className="chg-opt">0 for none</span></label>
+          <input type="number" value={f.max_days} onChange={num('max_days')} /></div>
+        <div className="field"><label>Spread, in points</label>
+          <input type="number" step="0.01" value={f.spread} onChange={num('spread')} /></div>
+      </div>
 
-        <div className="chg-two">
-          <div className="field"><label>Day limit <span className="chg-opt">0 for none</span></label>
-            <input type="number" value={f.max_days} onChange={num('max_days')} /></div>
-          <div className="field"><label>Spread, in points</label>
-            <input type="number" step="0.01" value={f.spread} onChange={num('spread')} /></div>
-        </div>
-
+      <div className="chg-form__two">
         <div className="field">
           <label>What one point is worth, per lot</label>
           <input type="number" step="0.01" value={f.point_value} onChange={num('point_value')} />
-          <p className="chg-hint">
-            Taken from the risk calculator so the two agree. Check it against your
-            broker's contract for this symbol — every figure in the session is
-            this number multiplied out, so if it is wrong nothing else can be right.
-          </p>
         </div>
-
         <div className="field">
           <label>Name <span className="chg-opt">optional</span></label>
           <input value={f.name} onChange={set('name')} placeholder="e.g. EquityEdge 50k, attempt 2" />
         </div>
+      </div>
 
-        {msg && <p className="chg-warn">{msg}</p>}
+      <p className="chg-hint">
+        The point value comes from the risk calculator so the two agree. Check it
+        against your broker's contract for this symbol — every figure in the
+        session is that number multiplied out, so if it is wrong nothing else
+        can be right.
+      </p>
 
-        <div className="chg-actions">
-          <button className="btn ghost" onClick={onCancel} disabled={busy}>Cancel</button>
-          <button className="btn" onClick={start} disabled={busy}>{busy ? 'Starting…' : 'Start challenge'}</button>
-        </div>
+      {msg && <p className="chg-warn">{msg}</p>}
+
+      <div className="chg-actions">
+        <button className="btn" onClick={start} disabled={busy}>{busy ? 'Starting…' : 'Start challenge'}</button>
       </div>
     </div>
   );
@@ -305,7 +299,7 @@ function RunSession({ user, record, onExit }) {
   }
 
   async function endSession() {
-    if (!window.confirm('End this challenge? It stays in your list, but you cannot trade it again.')) return;
+    if (!window.confirm('End this challenge? It stays in your saved sessions, but you cannot trade it again.')) return;
     const next = { ...sRef.current, status: 'ended', ended_at: Date.now() };
     setS(next);
     clearTimeout(saveTimer.current);
@@ -418,7 +412,7 @@ function RunSession({ user, record, onExit }) {
           )}
         </div>
 
-        <button className="btn ghost chg-back" onClick={onExit}>Back to challenges</button>
+        <button className="btn ghost chg-back" onClick={onExit}>Leave the challenge</button>
       </aside>
     </div>
   );
