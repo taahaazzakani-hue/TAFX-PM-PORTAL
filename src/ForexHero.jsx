@@ -11,8 +11,12 @@ export default function ForexHero({ eyebrow, heading, description, children, log
   const failedSourcesRef = useRef(new Set());
   const [failed, setFailed] = useState(false);
   // The same full-width, naturally proportioned hero on sign-in and portal pages.
-  const videoName = 'taahafx-desktop';
-  const videoVersion = '?v=2d6e45e4ea8f';
+  // The sign-in page runs a portrait clip; the in-portal banner keeps the wide
+  // one. They are different shapes, and putting the portrait film in the 16:7
+  // banner would crop it to a letterbox slot.
+  const portrait = variant === 'auth';
+  const videoName = portrait ? 'taahafx-portrait' : 'taahafx-desktop';
+  const videoVersion = portrait ? '?v=p1' : '?v=2d6e45e4ea8f';
   useEffect(() => {
     const video = videoRef.current;
     let cancelled = false;
@@ -51,6 +55,17 @@ export default function ForexHero({ eyebrow, heading, description, children, log
   return (
     <section className={`forex-hero forex-hero--${variant}`}>
       <div className="forex-hero__stage" aria-hidden="true">
+        {/* Behind a portrait clip on a wide screen: a pre-blurred still of the
+            same frame, so the whole film can be shown without cropping and
+            without the screen going empty either side. Pre-blurred rather
+            than CSS-filtered, and an image rather than a second <video>, so
+            it costs no decode. */}
+        {portrait && (
+          <div
+            className="forex-hero__backdrop"
+            style={{ backgroundImage: `url(${MEDIA_BASE}${videoName}-blur.jpg${videoVersion})` }}
+          />
+        )}
         <div className="forex-hero__grid" />
         <video
           ref={videoRef}
@@ -67,7 +82,9 @@ export default function ForexHero({ eyebrow, heading, description, children, log
           onPlaying={() => setFailed(false)}
           tabIndex={-1}
         >
-          <source src={`${MEDIA_BASE}${videoName}.webm${videoVersion}`} type="video/webm" onError={onSourceError} />
+          {!portrait && (
+            <source src={`${MEDIA_BASE}${videoName}.webm${videoVersion}`} type="video/webm" onError={onSourceError} />
+          )}
           <source src={`${MEDIA_BASE}${videoName}.mp4${videoVersion}`} type="video/mp4" onError={onSourceError} />
         </video>
         <div className="forex-hero__shade" />

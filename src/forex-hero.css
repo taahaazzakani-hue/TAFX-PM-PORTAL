@@ -87,8 +87,10 @@
   .auth-wrap--hero .auth-form-side .auth-card { margin: 0 auto; }
   .auth-wrap--hero .forex-hero__body,
   .auth-wrap--hero .forex-hero__foot { display: none; }
+  /* A portrait phone is the one screen this film fits exactly, so let it
+     show — the card is frosted and carries its own contrast. */
   .auth-wrap--hero .forex-hero__shade {
-    background: linear-gradient(180deg, rgba(8,14,24,.72) 0%, rgba(8,14,24,.9) 100%);
+    background: linear-gradient(180deg, rgba(8,14,24,.42) 0%, rgba(8,14,24,.6) 55%, rgba(8,14,24,.82) 100%);
   }
 }
 @media (max-width: 640px) {
@@ -112,3 +114,49 @@
   .forex-hero__video { object-position: center; }
 }
 
+
+/* ── A portrait film on a landscape screen ────────────────────────────────
+   The sign-in clip is 1080×1920. Filling a 16:9 screen with object-fit:cover
+   would scale it to ~2560px tall and show only the middle 860 — two thirds of
+   the frame, including the whiteboard the whole shot is about, cut off.
+
+   So on a wide screen the film is shown whole and a blurred still of the same
+   frame fills the rest. The screen is still entirely video; nothing is lost.
+   On a phone the viewport is already portrait, so cover crops almost nothing
+   and the film goes full-bleed as normal. */
+.forex-hero__backdrop {
+  position: absolute; inset: 0; z-index: 0;
+  background-position: center; background-size: cover;
+  transform: scale(1.06);   /* hides the blur's soft edges */
+}
+
+@media (min-width: 901px) {
+  /* The element is sized to the film's own shape rather than left to
+     letterbox inside a full-width box. object-fit then crops nothing, and a
+     mask on the element lines up with the picture's real edges — masking the
+     full-width box feathered empty space and left the seam showing. */
+  .auth-wrap--hero .forex-hero__video {
+    top: 0; bottom: auto; right: auto;
+    height: 100%; width: auto; aspect-ratio: 1080 / 1920;
+    left: 34%; transform: translateX(-50%);
+    object-fit: cover;
+    z-index: 1;
+  }
+  /* The film sits centre-left, leaving the right side to the card, and its
+     two vertical edges are feathered so it melts into the blurred still
+     instead of ending on a hard line. */
+  .auth-wrap--hero .forex-hero__video {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 15%, #000 85%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 15%, #000 85%, transparent 100%);
+  }
+}
+
+/* A soft edge where the sharp film meets the blur, so it reads as one image
+   rather than a video pasted on a photo. */
+@media (min-width: 901px) {
+  .auth-wrap--hero .forex-hero__shade {
+    background:
+      linear-gradient(90deg, rgba(8,14,24,.8) 0%, rgba(8,14,24,.16) 30%, rgba(8,14,24,.16) 46%, rgba(8,14,24,.72) 68%, rgba(8,14,24,.9) 100%),
+      linear-gradient(0deg, rgba(8,14,24,.8), transparent 58%);
+  }
+}
