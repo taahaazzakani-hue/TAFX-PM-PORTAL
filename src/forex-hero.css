@@ -172,8 +172,12 @@
   display: grid; grid-template-columns: repeat(3, 1fr);
   gap: 18px; padding: 0 14px;
   overflow: hidden; pointer-events: none;
-  opacity: .5;
-  filter: blur(1.5px) saturate(.75);
+  /* Blurred past legibility on purpose. These are real certificates carrying
+     real students' names and payout figures, and this page is public — the
+     wall is meant to read as proof at a glance, not to publish anyone's
+     details. Raise the opacity, not the sharpness, if it needs more presence. */
+  opacity: .62;
+  filter: blur(3.6px) saturate(.8);
   /* Fades out into the film on the left and into the page top and bottom, so
      the wall has no hard boundary anywhere. */
   -webkit-mask-image:
