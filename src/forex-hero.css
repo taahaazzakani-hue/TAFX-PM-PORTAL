@@ -160,3 +160,47 @@
       linear-gradient(0deg, rgba(8,14,24,.8), transparent 58%);
   }
 }
+
+/* ── The certificate wall ─────────────────────────────────────────────────
+   Student payout certificates drifting behind the sign-in card, on the side
+   of the screen the film does not occupy. Three columns at different speeds
+   so it reads as a wall rather than a carousel, dimmed and softened so it is
+   texture behind the form rather than something to read. */
+.certwall {
+  position: absolute; top: 0; bottom: 0; right: 0;
+  width: 62%; z-index: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 18px; padding: 0 14px;
+  overflow: hidden; pointer-events: none;
+  opacity: .5;
+  filter: blur(1.5px) saturate(.75);
+  /* Fades out into the film on the left and into the page top and bottom, so
+     the wall has no hard boundary anywhere. */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0, #000 26%),
+    linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-image:
+    linear-gradient(90deg, transparent 0, #000 26%),
+    linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.certwall__col { display: flex; flex-direction: column; gap: 18px; will-change: transform; }
+/* Each column holds its list twice, so translating by exactly half its height
+   returns it to where it started and the loop never shows a seam. */
+.certwall__col--1 { animation: certdrift 68s linear infinite; }
+.certwall__col--2 { animation: certdrift 86s linear infinite reverse; }
+.certwall__col--3 { animation: certdrift 76s linear infinite; }
+
+@keyframes certdrift { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+
+.certwall__cert {
+  width: 100%; display: block; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.07);
+}
+
+@media (prefers-reduced-motion: reduce) { .certwall__col { animation: none; } }
+
+/* On a phone the film already fills the screen and there is no spare side. */
+@media (max-width: 900px) { .certwall { display: none; } }
