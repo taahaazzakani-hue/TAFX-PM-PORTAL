@@ -6,6 +6,12 @@ import React, { useEffect, useState } from 'react';
 // certificates can be added by dropping files in and adding a line — no
 // rebuild of the app, and no code change when a new student gets funded.
 //
+// An entry may be a bare filename, served from this app, or an absolute URL.
+// Most are hot-linked from tafx.co.za, where they already live: the same
+// owner, one copy, and the marketing site stays the single place a new
+// certificate gets added. They are lazy so the sign-in form never waits on
+// them.
+//
 // If that file is missing or empty this renders nothing at all and the hero
 // keeps its plain blurred backdrop. That matters: the wall must never invent
 // its own tiles. A placeholder certificate on a sign-in page is a fake proof
@@ -43,7 +49,14 @@ export default function CertWall() {
         col.length === 0 ? null : (
           <div className={`certwall__col certwall__col--${i + 1}`} key={i}>
             {[...col, ...col].map((src, j) => (
-              <img className="certwall__cert" key={`${src}-${j}`} src={BASE + src} alt="" loading="lazy" />
+              <img
+                className="certwall__cert"
+                key={`${src}-${j}`}
+                src={/^https?:/.test(src) ? src : BASE + src}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
             ))}
           </div>
         )
