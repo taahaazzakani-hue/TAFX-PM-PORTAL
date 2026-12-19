@@ -41,6 +41,10 @@
 /* ── left half: the film ── */
 .auth-wrap--hero .forex-hero--auth {
   position: absolute; top: 0; bottom: 0; left: 0; right: 50%;
+  /* The base .forex-hero--auth rule sets width:100%, which beats `right`
+     and spread the film across the whole screen with the certificates
+     merely laid over its right half. State the width outright. */
+  width: 50%;
   margin: 0; min-height: 0; max-height: none; aspect-ratio: auto;
   border: none; border-radius: 0; box-shadow: none;
   justify-content: flex-end;
@@ -108,7 +112,7 @@
     display: grid; grid-template-columns: 1fr; padding: 30px 16px;
   }
   .auth-wrap--hero::after { display: none; }
-  .auth-wrap--hero .forex-hero--auth { right: 0; }
+  .auth-wrap--hero .forex-hero--auth { right: 0; width: 100%; }
   .auth-wrap--hero .forex-hero__video { -webkit-mask-image: none; mask-image: none; }
   .auth-wrap--hero .auth-form-side {
     position: relative; left: auto; transform: none; width: auto; inset: auto;
