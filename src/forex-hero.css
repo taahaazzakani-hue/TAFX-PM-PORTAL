@@ -24,14 +24,72 @@
 .forex-hero__toggle:disabled { cursor: default; opacity: .65; }
 .forex-hero__features { display: flex; flex-wrap: wrap; gap: 10px 22px; list-style: none; margin-top: 20px; font-family: var(--mono); font-size: 11px; color: #b6c8e1; }
 .forex-hero__features li::before { content: ''; display: inline-block; width: 12px; height: 2px; margin-right: 8px; vertical-align: middle; background: #5599f7; }
-.auth-wrap--hero { display: flex; flex-direction: column; min-height: 100%; }
-.auth-wrap--hero .auth-form-side { flex: 1; padding-top: 36px; }
-.auth-wrap--hero .auth-form-side .auth-card { margin-top: 0; }
+/* ── Sign-in: the video is the page ───────────────────────────────────────
+   The hero used to be a boxed panel with the form stacked underneath, which
+   on a wide screen put the sign-in card below the fold. Now the video covers
+   the whole wrap and the card sits on top of it.
+
+   The hero is absolute against the wrap rather than fixed to the viewport, so
+   a tall form (registering) scrolls with the video still behind it instead of
+   running off a fixed backdrop. */
+.auth-wrap--hero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+  align-items: center;
+  gap: 48px;
+  padding: 48px 5vw;
+}
+
+.auth-wrap--hero .forex-hero--auth {
+  position: absolute; inset: 0; z-index: 0;
+  min-height: 0; max-height: none; aspect-ratio: auto;
+  border-radius: 0; margin: 0;
+}
+
+/* The hero's own copy keeps its place at the bottom-left of the video, and
+   leaves the right-hand column clear for the card. */
+.auth-wrap--hero .forex-hero__body { padding: 0 5vw 52px; max-width: min(620px, 52vw); }
+.auth-wrap--hero .forex-hero__foot { padding: 0 5vw 20px; }
+
+/* Readable whichever way the footage runs: dark from the left for the copy,
+   and dark again on the right so the card never sits on a bright frame. */
+.auth-wrap--hero .forex-hero__shade {
+  background:
+    linear-gradient(90deg, rgba(8,14,24,.88) 0%, rgba(8,14,24,.42) 38%, rgba(8,14,24,.34) 58%, rgba(8,14,24,.82) 100%),
+    linear-gradient(0deg, rgba(8,14,24,.78), transparent 52%);
+}
+
+/* The form column floats over the video — the page background would hide it. */
+.auth-wrap--hero .auth-form-side {
+  position: relative; z-index: 5;
+  grid-column: 2;
+  background: transparent !important;
+  padding: 0; display: flex; flex-direction: column; justify-content: center;
+}
+.auth-wrap--hero .auth-form-side .auth-card {
+  margin: 0 0 0 auto;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  border-color: rgba(255,255,255,.14);
+  box-shadow: 0 30px 70px rgba(0,0,0,.55);
+}
+.auth-wrap--hero .auth-form-side .legal-footer { margin-top: 22px; padding-top: 0; }
 @media (max-width: 900px) {
   .forex-hero__title { font-size: 40px; }
-  .forex-hero--auth { min-height: 400px; }
-  .auth-wrap--hero .auth-form-side { padding: 0 16px 32px; }
-  .auth-wrap--hero .auth-form-side .auth-card { margin-top: 24px; }
+  /* One column: the card goes over the video and the sales copy steps aside,
+     because stacking both on a phone buries the form again. */
+  .auth-wrap--hero { grid-template-columns: 1fr; padding: 32px 18px; }
+  .auth-wrap--hero .auth-form-side { grid-column: 1; }
+  .auth-wrap--hero .auth-form-side .auth-card { margin: 0 auto; }
+  .auth-wrap--hero .forex-hero__body,
+  .auth-wrap--hero .forex-hero__foot { display: none; }
+  .auth-wrap--hero .forex-hero__shade {
+    background: linear-gradient(180deg, rgba(8,14,24,.72) 0%, rgba(8,14,24,.9) 100%);
+  }
 }
 @media (max-width: 640px) {
   .forex-hero__body, .forex-hero--page .forex-hero__body { padding: 30px 20px 12px; }
@@ -50,8 +108,7 @@
 .forex-hero__label { color: rgba(163,173,189,.85); letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
 @media (max-width: 640px) { .forex-hero__video { object-position: center; } }
 @media (min-width: 981px) {
-  .forex-hero { aspect-ratio: 16 / 7; }
-  .forex-hero--auth { max-height: 600px; }
+  .forex-hero--page { aspect-ratio: 16 / 7; }
   .forex-hero__video { object-position: center; }
 }
 
