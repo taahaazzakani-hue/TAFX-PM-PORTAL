@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import CertWall from './CertWall.jsx';
 import { call, saveSession } from './api.js';
 import { LegalFooter } from './Legal.jsx';
 import { StripeCheckoutModal } from './StripeCheckout.jsx';
@@ -64,6 +65,7 @@ export default function Auth({ onAuthed }) {
         {mode === 'forgot' && <ForgotForm setMode={setMode} />}
         <LegalFooter />
       </div>
+      <CertWall />
     </div>
   );
 }

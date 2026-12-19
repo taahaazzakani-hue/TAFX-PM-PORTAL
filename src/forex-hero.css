@@ -24,75 +24,102 @@
 .forex-hero__toggle:disabled { cursor: default; opacity: .65; }
 .forex-hero__features { display: flex; flex-wrap: wrap; gap: 10px 22px; list-style: none; margin-top: 20px; font-family: var(--mono); font-size: 11px; color: #b6c8e1; }
 .forex-hero__features li::before { content: ''; display: inline-block; width: 12px; height: 2px; margin-right: 8px; vertical-align: middle; background: #5599f7; }
-/* ── Sign-in: the video is the page ───────────────────────────────────────
-   The hero used to be a boxed panel with the form stacked underneath, which
-   on a wide screen put the sign-in card below the fold. Now the video covers
-   the whole wrap and the card sits on top of it.
 
-   The hero is absolute against the wrap rather than fixed to the viewport, so
-   a tall form (registering) scrolls with the video still behind it instead of
-   running off a fixed backdrop. */
+/* ── Sign-in: the screen split in two, the form on the seam ──────────────
+   Left half the film, right half the students' certificates, and the form
+   centred on the join so it takes equal parts of each. No panels and no
+   borders: each half fades into the other so it reads as one composition. */
 .auth-wrap--hero {
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
-  align-items: center;
-  gap: 48px;
-  padding: 48px 5vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  display: block;
 }
 
+/* ── left half: the film ── */
 .auth-wrap--hero .forex-hero--auth {
-  position: absolute; inset: 0; z-index: 0;
-  min-height: 0; max-height: none; aspect-ratio: auto;
-  border-radius: 0; margin: 0;
+  position: absolute; top: 0; bottom: 0; left: 0; right: 50%;
+  margin: 0; min-height: 0; max-height: none; aspect-ratio: auto;
+  border: none; border-radius: 0; box-shadow: none;
+  justify-content: flex-end;
 }
-
-/* The hero's own copy keeps its place at the bottom-left of the video, and
-   leaves the right-hand column clear for the card. */
-.auth-wrap--hero .forex-hero__body { padding: 0 5vw 52px; max-width: min(620px, 52vw); }
-.auth-wrap--hero .forex-hero__foot { padding: 0 5vw 20px; }
-
-/* Readable whichever way the footage runs: dark from the left for the copy,
-   and dark again on the right so the card never sits on a bright frame. */
+/* Half a screen is far closer to the film's own shape than a whole one, so
+   cover trims about a third of the height here rather than two thirds. */
+.auth-wrap--hero .forex-hero__video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 22%; z-index: 1;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 84%, transparent 100%);
+}
+.auth-wrap--hero .forex-hero__body {
+  position: absolute; bottom: 0; left: 0; z-index: 3;
+  padding: 0 40px 36px; max-width: min(430px, 31vw);
+}
+.auth-wrap--hero .forex-hero__foot { padding: 0 40px 18px; }
+.auth-wrap--hero .forex-hero__title { font-size: clamp(24px, 2.3vw, 38px); }
+.auth-wrap--hero .forex-hero__desc { font-size: 14px; max-width: 38ch; margin-top: 12px; }
+.auth-wrap--hero .forex-hero__logo { width: 50px; margin-bottom: 14px; }
+.auth-wrap--hero .forex-hero__features { margin-top: 14px; gap: 8px 16px; }
 .auth-wrap--hero .forex-hero__shade {
+  z-index: 2;
   background:
-    linear-gradient(90deg, rgba(8,14,24,.88) 0%, rgba(8,14,24,.42) 38%, rgba(8,14,24,.34) 58%, rgba(8,14,24,.82) 100%),
-    linear-gradient(0deg, rgba(8,14,24,.78), transparent 52%);
+    linear-gradient(0deg, rgba(8,14,24,.92) 0%, rgba(8,14,24,.25) 44%, transparent 74%),
+    linear-gradient(90deg, rgba(8,14,24,.5) 0%, rgba(8,14,24,0) 26%, rgba(8,14,24,.55) 100%);
 }
 
-/* The form column floats over the video — the page background would hide it. */
+/* ── the seam: neither half ends on a line ── */
+.auth-wrap--hero::after {
+  content: ''; position: absolute; top: 0; bottom: 0;
+  left: 50%; width: 34%; transform: translateX(-50%);
+  z-index: 4; pointer-events: none;
+  background: radial-gradient(ellipse 62% 86% at 50% 50%, rgba(8,14,24,.82) 0%, rgba(8,14,24,.45) 55%, transparent 100%);
+}
+
+/* ── the form, centred on the join ── */
 .auth-wrap--hero .auth-form-side {
-  position: relative; z-index: 5;
-  grid-column: 2;
+  position: absolute; top: 0; bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: min(392px, 36vw);
+  z-index: 6;
   background: transparent !important;
-  padding: 0; display: flex; flex-direction: column; justify-content: center;
+  padding: 24px 0; display: flex; flex-direction: column; justify-content: center;
+  overflow-y: auto; overscroll-behavior: contain;
 }
 .auth-wrap--hero .auth-form-side .auth-card {
-  margin: 0 0 0 auto;
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
-  backdrop-filter: blur(18px) saturate(1.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
-  border-color: rgba(255,255,255,.14);
-  box-shadow: 0 30px 70px rgba(0,0,0,.55);
+  margin: 0; max-width: none; padding: 26px 24px;
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
+  backdrop-filter: blur(26px) saturate(1.2);
+  -webkit-backdrop-filter: blur(26px) saturate(1.2);
+  border-color: rgba(255,255,255,.11);
+  box-shadow: 0 24px 70px rgba(0,0,0,.45);
 }
-.auth-wrap--hero .auth-form-side .legal-footer { margin-top: 22px; padding-top: 0; }
+.auth-wrap--hero .auth-card h1 { font-size: 27px; }
+.auth-wrap--hero .auth-card .lead { font-size: 13px; margin-bottom: 18px; }
+.auth-wrap--hero .auth-form-side .legal-footer { margin-top: 18px; padding-top: 0; font-size: 11px; }
+
 @media (max-width: 900px) {
   .forex-hero__title { font-size: 40px; }
-  /* One column: the card goes over the video and the sales copy steps aside,
-     because stacking both on a phone buries the form again. */
-  .auth-wrap--hero { grid-template-columns: 1fr; padding: 32px 18px; }
-  .auth-wrap--hero .auth-form-side { grid-column: 1; }
-  .auth-wrap--hero .auth-form-side .auth-card { margin: 0 auto; }
+  /* No room to split: the film goes behind the card and the certificates
+     stand down, as they would be thumbnails of thumbnails here. */
+  .auth-wrap--hero {
+    height: auto; min-height: 100dvh; overflow: visible;
+    display: grid; grid-template-columns: 1fr; padding: 30px 16px;
+  }
+  .auth-wrap--hero::after { display: none; }
+  .auth-wrap--hero .forex-hero--auth { right: 0; }
+  .auth-wrap--hero .forex-hero__video { -webkit-mask-image: none; mask-image: none; }
+  .auth-wrap--hero .auth-form-side {
+    position: relative; left: auto; transform: none; width: auto; inset: auto;
+  }
   .auth-wrap--hero .forex-hero__body,
   .auth-wrap--hero .forex-hero__foot { display: none; }
-  /* A portrait phone is the one screen this film fits exactly, so let it
-     show — the card is frosted and carries its own contrast. */
   .auth-wrap--hero .forex-hero__shade {
     background: linear-gradient(180deg, rgba(8,14,24,.42) 0%, rgba(8,14,24,.6) 55%, rgba(8,14,24,.82) 100%);
   }
 }
+
 @media (max-width: 640px) {
   .forex-hero__body, .forex-hero--page .forex-hero__body { padding: 30px 20px 12px; }
   .forex-hero__foot, .forex-hero--page .forex-hero__foot { padding: 8px 20px 16px; }
@@ -115,96 +142,70 @@
 }
 
 
-/* ── A portrait film on a landscape screen ────────────────────────────────
-   The sign-in clip is 1080×1920. Filling a 16:9 screen with object-fit:cover
-   would scale it to ~2560px tall and show only the middle 860 — two thirds of
-   the frame, including the whiteboard the whole shot is about, cut off.
 
-   So on a wide screen the film is shown whole and a blurred still of the same
-   frame fills the rest. The screen is still entirely video; nothing is lost.
-   On a phone the viewport is already portrait, so cover crops almost nothing
-   and the film goes full-bleed as normal. */
-.forex-hero__backdrop {
-  position: absolute; inset: 0; z-index: 0;
-  background-position: center; background-size: cover;
-  transform: scale(1.06);   /* hides the blur's soft edges */
+/* ── right half: the certificates ─────────────────────────────────────────
+   They fill the half outright — four columns, full height, drifting — rather
+   than sitting in a strip. Shown nearly sharp: at this size a name is a few
+   pixels tall, and these are the same images already public on tafx.co.za. */
+.fundedrail {
+  position: absolute; top: 0; bottom: 0; right: 0; left: 50%;
+  z-index: 1; overflow: hidden;
 }
-
-@media (min-width: 901px) {
-  /* The element is sized to the film's own shape rather than left to
-     letterbox inside a full-width box. object-fit then crops nothing, and a
-     mask on the element lines up with the picture's real edges — masking the
-     full-width box feathered empty space and left the seam showing. */
-  .auth-wrap--hero .forex-hero__video {
-    top: 0; bottom: auto; right: auto;
-    height: 100%; width: auto; aspect-ratio: 1080 / 1920;
-    left: 34%; transform: translateX(-50%);
-    object-fit: cover;
-    z-index: 1;
-  }
-  /* The film sits centre-left, leaving the right side to the card, and its
-     two vertical edges are feathered so it melts into the blurred still
-     instead of ending on a hard line. */
-  .auth-wrap--hero .forex-hero__video {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 15%, #000 85%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 15%, #000 85%, transparent 100%);
-  }
+.fundedrail__h {
+  position: absolute; top: 20px; right: 26px; z-index: 3;
+  display: flex; align-items: center; gap: 9px; margin: 0;
+  padding: 7px 13px; border-radius: 999px;
+  font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--ink);
+  /* It sits on top of the certificates, so it carries its own backing
+     rather than relying on whatever happens to drift under it. */
+  background: rgba(8,14,24,.66);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.08);
 }
-
-/* A soft edge where the sharp film meets the blur, so it reads as one image
-   rather than a video pasted on a photo. */
-@media (min-width: 901px) {
-  .auth-wrap--hero .forex-hero__shade {
-    background:
-      linear-gradient(90deg, rgba(8,14,24,.8) 0%, rgba(8,14,24,.16) 30%, rgba(8,14,24,.16) 46%, rgba(8,14,24,.72) 68%, rgba(8,14,24,.9) 100%),
-      linear-gradient(0deg, rgba(8,14,24,.8), transparent 58%);
-  }
+.fundedrail__dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent);
 }
+.fundedrail__n { color: var(--ink-faint); letter-spacing: .06em; }
 
-/* ── The certificate wall ─────────────────────────────────────────────────
-   Student payout certificates drifting behind the sign-in card, on the side
-   of the screen the film does not occupy. Three columns at different speeds
-   so it reads as a wall rather than a carousel, dimmed and softened so it is
-   texture behind the form rather than something to read. */
-.certwall {
-  position: absolute; top: 0; bottom: 0; right: 0;
-  width: 62%; z-index: 0;
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 18px; padding: 0 14px;
-  overflow: hidden; pointer-events: none;
-  /* Blurred past legibility on purpose. These are real certificates carrying
-     real students' names and payout figures, and this page is public — the
-     wall is meant to read as proof at a glance, not to publish anyone's
-     details. Raise the opacity, not the sharpness, if it needs more presence. */
-  opacity: .62;
-  filter: blur(3.6px) saturate(.8);
-  /* Fades out into the film on the left and into the page top and bottom, so
-     the wall has no hard boundary anywhere. */
+.fundedrail__cols {
+  position: absolute; inset: -4% -10px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  /* Faded on every side, so the wall surfaces out of the background rather
+     than being a block with edges. */
   -webkit-mask-image:
-    linear-gradient(90deg, transparent 0, #000 26%),
-    linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+    linear-gradient(180deg, transparent 0, #000 9%, #000 89%, transparent 100%),
+    linear-gradient(90deg, transparent 0, #000 22%);
   mask-image:
-    linear-gradient(90deg, transparent 0, #000 26%),
-    linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+    linear-gradient(180deg, transparent 0, #000 9%, #000 89%, transparent 100%),
+    linear-gradient(90deg, transparent 0, #000 22%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
 }
 
-.certwall__col { display: flex; flex-direction: column; gap: 18px; will-change: transform; }
-/* Each column holds its list twice, so translating by exactly half its height
-   returns it to where it started and the loop never shows a seam. */
-.certwall__col--1 { animation: certdrift 68s linear infinite; }
-.certwall__col--2 { animation: certdrift 86s linear infinite reverse; }
-.certwall__col--3 { animation: certdrift 76s linear infinite; }
-
-@keyframes certdrift { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-
-.certwall__cert {
-  width: 100%; display: block; border-radius: 10px;
-  border: 1px solid rgba(255,255,255,.07);
+.certwall__col {
+  display: flex; flex-direction: column; gap: 12px; will-change: transform;
+  /* Height must come from the content, not the grid row. Stretched to the
+     row, a column's -50% travel was half the row rather than half its own
+     list, which left the reversed columns sitting empty off-screen. */
+  align-self: start;
 }
-
+/* Each column holds its list twice and travels exactly half its height, so
+   the loop returns to the start with no seam. Different speeds, and two of
+   them reversed, stop the four marching in step. */
+.certwall__col--1 { animation: certdrift 64s linear infinite; }
+.certwall__col--2 { animation: certdrift 82s linear infinite reverse; }
+.certwall__col--3 { animation: certdrift 72s linear infinite; }
+.certwall__col--4 { animation: certdrift 92s linear infinite reverse; }
+@keyframes certdrift { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 @media (prefers-reduced-motion: reduce) { .certwall__col { animation: none; } }
 
-/* On a phone the film already fills the screen and there is no spare side. */
-@media (max-width: 900px) { .certwall { display: none; } }
+.certwall__cert {
+  width: 100%; display: block; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.07);
+  opacity: .9;
+}
+
+@media (max-width: 900px) { .fundedrail { display: none; } }

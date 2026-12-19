@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import CertWall from './CertWall.jsx';
 import './forex-hero.css';
 
 const MEDIA_BASE = `${import.meta.env.BASE_URL}media/`;
@@ -67,7 +66,6 @@ export default function ForexHero({ eyebrow, heading, description, children, log
             style={{ backgroundImage: `url(${MEDIA_BASE}${videoName}-blur.jpg${videoVersion})` }}
           />
         )}
-        {portrait && <CertWall />}
         <div className="forex-hero__grid" />
         <video
           ref={videoRef}
