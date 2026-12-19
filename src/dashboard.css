@@ -115,3 +115,87 @@
 }
 .course-card .cardfoot__state { color: var(--ink-soft); }
 .course-card .cardfoot__state.is-done { color: var(--green); font-weight: 600; }
+
+/* ── Home: hero, figure tiles, recent activity ─────────────────────────────
+   Modelled on a reference layout, rebuilt on this portal's own tokens rather
+   than its light palette. */
+
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 28px; align-items: start;
+  padding: 30px 32px; margin-bottom: 18px;
+  border-radius: var(--radius-lg); background: var(--panel); border: 1px solid var(--line);
+}
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 22px; padding: 24px 20px; } }
+
+.hero__eyebrow {
+  margin: 0 0 12px; font-size: 11px; letter-spacing: .14em;
+  color: var(--ink-faint); text-transform: uppercase;
+}
+.hero__h {
+  margin: 0 0 10px; font-family: var(--serif); font-size: clamp(27px, 3.4vw, 40px);
+  line-height: 1.1; letter-spacing: -0.02em; color: var(--ink);
+}
+.hero__line { margin: 0 0 22px; color: var(--ink-soft); font-size: 15px; }
+.hero__line strong { color: var(--gold); font-weight: 600; }
+.hero__btns { display: flex; gap: 9px; flex-wrap: wrap; }
+/* the base button is full-width; in the hero they sit side by side */
+.hero__btns .btn { width: auto; display: inline-flex; align-items: center; justify-content: center; }
+
+.hero__card {
+  padding: 16px 18px; border-radius: var(--radius);
+  background: var(--panel-2); border: 1px solid var(--line);
+}
+.hero__card-h {
+  margin: 0 0 12px; font-size: 10px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--ink-faint);
+}
+.hero__rows { margin: 0; display: flex; flex-direction: column; gap: 9px; }
+.hero__row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.hero__row dt { font-size: 13px; color: var(--ink-soft); }
+.hero__row dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hero__row dd.is-up { color: var(--green); }
+.hero__row dd.is-down { color: var(--red); }
+.hero__all { margin-top: 13px; font-size: 12px; }
+
+/* four figures */
+.scards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+@media (max-width: 1000px) { .scards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .scards { grid-template-columns: 1fr; } }
+
+.scard {
+  padding: 16px 18px; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--line);
+}
+.scard__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.scard__l { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+.scard__i { color: var(--ink-faint); display: flex; }
+.scard__v { font-family: var(--serif); font-size: 32px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scard__s { margin-top: 7px; font-size: 12px; color: var(--ink-faint); }
+
+/* continue + recent, side by side */
+.home-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; margin-bottom: 22px; }
+@media (max-width: 1000px) { .home-split { grid-template-columns: 1fr; } }
+
+.recent {
+  padding: 18px; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--line);
+}
+.recent__h h3 { margin: 0; font-size: 15px; color: var(--ink); }
+.recent__h p { margin: 2px 0 14px; font-size: 12px; color: var(--ink-faint); }
+.recent__none { margin: 0; font-size: 13px; color: var(--ink-faint); }
+.recent__list { list-style: none; margin: 0; padding: 0; }
+.recent__list li {
+  display: grid; grid-template-columns: 8px 1fr auto; gap: 9px; align-items: center;
+  padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  font-size: 13px;
+}
+.recent__list li:first-child { border-top: none; }
+.recent__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); }
+.recent__dot.is-win { background: var(--green); }
+.recent__dot.is-loss { background: var(--red); }
+.recent__t { color: var(--ink-soft); }
+.recent__t .is-up { color: var(--green); font-variant-numeric: tabular-nums; }
+.recent__t .is-down { color: var(--red); font-variant-numeric: tabular-nums; }
+.recent__d { font-size: 11px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.recent__all { margin-top: 13px; font-size: 12px; }

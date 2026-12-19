@@ -19,8 +19,8 @@ import TimedRanges from './TimedRanges.jsx';
 import { StripeCheckoutModal, STRIPE_PLANS } from './StripeCheckout.jsx';
 import { WorkspaceLoading } from './PortalMotion.jsx';
 import ForexHero from './ForexHero.jsx';
-import { LivePerformance, JournalSummary, AccessSummary, HomeworkSummary, NextSession, dayStreak } from './HomeSummary.jsx';
-import { Greeting, ContinueCard, StatRow, StandingRow, nextUp } from './DashboardHome.jsx';
+import { LivePerformance, JournalSummary, AccessSummary, HomeworkSummary, NextSession } from './HomeSummary.jsx';
+import { ContinueCard, StandingRow, nextUp, HeroPanel, StatCards, RecentActivity, journalStats } from './DashboardHome.jsx';
 import { lessonPlace, nextLesson } from './lessonPlace.js';
 
 // Bunny hosts a player.js build that exposes playback rate over postMessage,
@@ -532,19 +532,33 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
   const allLessons = courses.flatMap((c) =>
     (content.videos || []).filter((v) => v.course_id === c.id && !v.parent_video_id));
   const doneAll = allLessons.filter((v) => watchedSet.has(v.id)).length;
+  const jstats = journal ? journalStats(journal) : null;
 
   return (
     <div>
-      <Greeting name={user.name} anythingLeft={doneAll < allLessons.length} />
+      <HeroPanel
+        name={user.name}
+        stats={jstats}
+        onBrowse={() => document.getElementById('stages')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onJournal={hasJournal ? onGoJournal : null}
+      />
 
-      <ContinueCard up={up} image={HERO[up?.course?.id] || TEACH1} onPlay={onOpenCourse} />
+      <StatCards
+        coursesStarted={courses.filter((c) => courseProgress(c.id) > 0).length}
+        coursesTotal={courses.length + previewCourses.length}
+        lessonsDone={doneAll}
+        lessonsTotal={allLessons.length}
+        stats={jstats}
+      />
 
-      <StatRow done={doneAll} total={allLessons.length}
-        streak={journal ? dayStreak(journal) : null} hasJournal={hasJournal} />
+      <div className="home-split">
+        <ContinueCard up={up} image={HERO[up?.course?.id] || TEACH1} onPlay={onOpenCourse} />
+        {hasJournal && <RecentActivity entries={journal} onOpen={onGoJournal} />}
+      </div>
 
       {hasJournal && <StandingRow user={user} onOpen={onGoLeaderboard} />}
 
-      <div className="home-sec-row">
+      <div className="home-sec-row" id="stages">
         <h2>Your stages</h2>
       </div>
 
