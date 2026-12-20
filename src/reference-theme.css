@@ -375,3 +375,27 @@ html[data-theme='light'] .lv-beginner,     html[data-theme='light'] .dot-beginne
 html[data-theme='light'] .lv-intermediate, html[data-theme='light'] .dot-intermediate { --lv: #2563eb; }
 html[data-theme='light'] .lv-advanced,     html[data-theme='light'] .dot-advanced     { --lv: #c02472; }
 html[data-theme='light'] .lv-advanced2,    html[data-theme='light'] .dot-advanced2    { --lv: #6d4bd0; }
+
+/* The dark theme pulls the card body up over the cover photo and relies on a
+   scrim and a text-shadow to keep the title readable. That does not survive
+   a light theme: the ink goes dark while the photo behind it stays dark, and
+   a title long enough to wrap drags the meta row off the photo onto white,
+   so one card reads and the next does not.
+
+   Light mode stops overlapping. Photo on top, text below it on the card —
+   legible by construction rather than by shadow, and closer to the plain
+   card the rest of this theme uses. */
+html[data-theme='light'] .course-card .body {
+  margin-top: 0;
+  padding: 13px 15px 15px;
+}
+html[data-theme='light'] .course-card .body .ct {
+  text-shadow: none;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+html[data-theme='light'] .course-card .cover::after { display: none; }
+html[data-theme='light'] .course-card .cover img.ph { opacity: 1; }
+
+/* The locked card keeps its overlay, so its text stays light. */
+html[data-theme='light'] .course-card.locked-card .body .ct { color: var(--ink); }
