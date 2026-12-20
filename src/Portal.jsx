@@ -283,13 +283,17 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   // Widen this (or drop it) once it is ready for students.
   const CHARTS_TESTERS = ['smctaaha@gmail.com'];
   const canSeeCharts = CHARTS_TESTERS.includes((user.email || '').trim().toLowerCase());
-  const courses = (content.courses || []).filter((c) => myLevels.includes(c.level) && c.level !== '1v1');
+  // An archived course keeps its content, its students and their progress —
+  // it simply stops being offered. Hidden from students, still editable in
+  // Admin, and reversible by clearing the flag.
+  const courses = (content.courses || [])
+    .filter((c) => myLevels.includes(c.level) && c.level !== '1v1' && !c.archived);
   // Courses shown to everyone as a locked preview. Enrolment is what unlocks
   // them, so they stay visible — a student cannot want something invisible.
   // Every level that can be bought self-serve previews; '1v1' is booked, not
   // bought, and 'original'/'advanced' are sold off-portal, so they stay hidden.
   const previewCourses = (content.courses || [])
-    .filter((c) => PREVIEW_LEVELS.includes(c.level) && !myLevels.includes(c.level));
+    .filter((c) => PREVIEW_LEVELS.includes(c.level) && !myLevels.includes(c.level) && !c.archived);
   const originalCourse = courses.find((c) => c.level === 'original');
   const pmCourses = courses.filter((c) => c.level !== 'original');
   const pmPreview = previewCourses.filter((c) => c.level !== 'tas');
