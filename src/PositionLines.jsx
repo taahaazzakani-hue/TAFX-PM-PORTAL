@@ -17,6 +17,25 @@ import './position-lines.css';
 
 const fmt = (n) => (n == null ? '' : Number(n).toFixed(2));
 
+// What this level is worth if price reaches it. Signed rather than absolute,
+// so a stop dragged past entry — trailing into profit — reads as a gain
+// instead of a loss, which is what it is.
+const pnlAt = (price, { side, entry, lots }, pointValue) =>
+  (side === 'long' ? price - entry : entry - price) * lots * pointValue;
+
+const money = (n) => {
+  const v = Math.abs(n);
+  return `${n < 0 ? '−' : '+'}$${v.toLocaleString('en-US', {
+    minimumFractionDigits: v < 1000 ? 2 : 0, maximumFractionDigits: v < 1000 ? 2 : 0,
+  })}`;
+};
+
+// Reward against risk, the way the target is set in the first place. Only
+// shown once both levels exist and the stop is genuinely a loss — an R
+// multiple against a stop already in profit is meaningless.
+const rr = (risk, reward) =>
+  (risk < 0 && reward > 0 ? `1:${(reward / -risk).toFixed(1)}` : null);
+
 export default function PositionLines({ seriesRef, position, onStops, onClear }) {
   const hostRef = useRef(null);
   const rowsRef = useRef({});
@@ -74,6 +93,20 @@ export default function PositionLines({ seriesRef, position, onStops, onClear })
       if (el) el.style.transform = `translateY(${Math.round(y)}px)`;
       const lbl = el?.querySelector('.pl__px');
       if (lbl) lbl.textContent = fmt(price);
+      const cash = el?.querySelector('.pl__money');
+      if (cash) {
+        const v = pnlAt(price, position, pointValue);
+        cash.textContent = money(v);
+        // The other level does not move during this drag, so the ratio can be
+        // worked out against whatever it is now.
+        const other = drag === 'sl' ? tp : sl;
+        const pair = other == null ? null
+          : drag === 'sl'
+            ? rr(v, pnlAt(other, position, pointValue))
+            : rr(pnlAt(other, position, pointValue), v);
+        const rEl = el?.querySelector('.pl__rr');
+        if (rEl) rEl.textContent = pair || '';
+      }
     };
     const up = () => {
       const d = dragRef.current;
@@ -87,7 +120,7 @@ export default function PositionLines({ seriesRef, position, onStops, onClear })
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
     };
-  }, [drag, onStops, seriesRef]);
+  }, [drag, onStops, seriesRef, position, pointValue, sl, tp]);
 
   if (!position) return null;
 
@@ -95,10 +128,14 @@ export default function PositionLines({ seriesRef, position, onStops, onClear })
   // A stop sits below a long and above a short; the target is the mirror. The
   // colours follow that rather than the direction of the trade, so a red line
   // always means the losing side wherever it is on the screen.
+  const slPnl = sl == null ? null : pnlAt(sl, position, pointValue);
+  const tpPnl = tp == null ? null : pnlAt(tp, position, pointValue);
+  const ratio = slPnl != null && tpPnl != null ? rr(slPnl, tpPnl) : null;
+
   const rows = [
     { key: 'entry', price: entry, cls: 'is-entry', label: `${long ? 'LONG' : 'SHORT'} ${position.lots}` },
-    { key: 'sl', price: sl, cls: 'is-sl', label: 'SL', drag: true },
-    { key: 'tp', price: tp, cls: 'is-tp', label: 'TP', drag: true },
+    { key: 'sl', price: sl, cls: 'is-sl', label: 'SL', drag: true, pnl: slPnl, rr: ratio },
+    { key: 'tp', price: tp, cls: 'is-tp', label: 'TP', drag: true, pnl: tpPnl, rr: ratio },
   ];
 
   return (
@@ -116,6 +153,8 @@ export default function PositionLines({ seriesRef, position, onStops, onClear })
               onPointerDown={r.drag ? (e) => { e.preventDefault(); setDrag(r.key); } : undefined}
             >
               {r.label} <span className="pl__px">{fmt(r.price)}</span>
+              {r.pnl != null && <span className="pl__money">{money(r.pnl)}</span>}
+              {r.drag && <span className="pl__rr">{r.rr || ''}</span>}
               {r.drag && (
                 <button
                   className="pl__x"

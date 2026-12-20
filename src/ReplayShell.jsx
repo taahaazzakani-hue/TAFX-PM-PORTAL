@@ -373,6 +373,7 @@ function RunSession({ user, record, onExit }) {
           hud={hud}
           onBarChange={onBarChange}
           position={s.position}
+          pointValue={cfg.point_value}
           onStops={onStopsChange}
         />
       </div>

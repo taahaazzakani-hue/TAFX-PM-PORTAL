@@ -45,3 +45,8 @@
   backdrop-filter: blur(8px);
 }
 .pl__add button:hover { border-color: #6b8cff; color: #fff; }
+
+/* What the level is worth, and the ratio it makes with the other one. */
+.pl__money { font-weight: 700; opacity: 1; }
+.pl__rr { font-weight: 600; opacity: .8; font-size: 10px; }
+.pl__rr:empty { display: none; }
