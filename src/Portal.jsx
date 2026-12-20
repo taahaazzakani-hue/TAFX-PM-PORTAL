@@ -282,7 +282,10 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   // Live Charts is still being tested — only Taaha's own account sees it.
   // Widen this (or drop it) once it is ready for students.
   const CHARTS_TESTERS = ['smctaaha@gmail.com'];
-  const canSeeCharts = CHARTS_TESTERS.includes((user.email || '').trim().toLowerCase());
+  // Charts and the replay are open to the bootcamp as well as the testers.
+  // Challenge mode inside the replay stays test-only: pm-challenge keeps its
+  // own allowlist server-side, so it simply does not appear for anyone else.
+  const canSeeCharts = CHARTS_TESTERS.includes((user.email || '').trim().toLowerCase()) || inBootcamp;
   // An archived course keeps its content, its students and their progress —
   // it simply stops being offered. Hidden from students, still editable in
   // Admin, and reversible by clearing the flag.
@@ -297,8 +300,12 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   const originalCourse = courses.find((c) => c.level === 'original');
   const pmCourses = courses.filter((c) => c.level !== 'original');
   const pmPreview = previewCourses.filter((c) => c.level !== 'tas');
-  const hasJournal = ['beginner', 'intermediate', 'advanced', 'advanced2', '1v1'].some((l) => myLevels.includes(l));
-  const hasHomework = ['beginner', 'intermediate', 'advanced', 'advanced2'].some((l) => myLevels.includes(l));
+  // Bootcamp students get the run of the portal: they are here for two weeks
+  // and the plan leans on the journal, the leaderboard and the replay, so
+  // gating those behind the ordinary stages would have left them unable to do
+  // the work they have been set.
+  const hasJournal = ['beginner', 'intermediate', 'advanced', 'advanced2', '1v1'].some((l) => myLevels.includes(l)) || inBootcamp;
+  const hasHomework = ['beginner', 'intermediate', 'advanced', 'advanced2'].some((l) => myLevels.includes(l)) || inBootcamp;
   const course = courses.find((c) => c.id === activeCourse) || courses[0];
 
   const courseSections = (content.sections || []).filter((s) => s.course_id === course?.id);

@@ -153,7 +153,13 @@ export default function Bookings({ user, onLeave }) {
 
   if (!data) return <div className="spinner" />;
 
-  if (!data.eligible) return <IntroFlow user={user} data={data} reload={load} onLeave={onLeave} />;
+  // Eligibility is about the monthly 1v1 allowance, which bootcamp students
+  // do not have. They do have a dated block of their own, and the server
+  // already accepts bookings into it — so anyone holding an open block gets
+  // the real booking screen rather than the one-off intro flow.
+  if (!data.eligible && (data.blocks || []).length === 0) {
+    return <IntroFlow user={user} data={data} reload={load} onLeave={onLeave} />;
+  }
 
   const nowMs = Date.now();
   const upcoming = data.bookings.filter((b) => ['pending', 'approved'].includes(b.status) && Number(b.slot_at) > nowMs);
