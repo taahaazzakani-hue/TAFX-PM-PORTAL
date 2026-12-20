@@ -13,23 +13,26 @@ const PORTAL_URL = window.location.origin;
 // Short labels shown on the admin "assign levels" side. `full` is the hover tooltip.
 const LEVELS = [
   { id: 'pm_original', level: 'original', title: 'T', full: 'TAFX Original' },
-  { id: 'pm_advanced', level: 'advanced', title: 'AC', full: 'TAFX Advanced Course' },
+  { id: 'pm_advanced', level: 'advanced', title: 'AC', full: 'TAFX Advanced Course (archived)' },
   { id: 'pm_beginner', level: 'beginner', title: 'B', full: 'Beginner' },
   { id: 'pm_intermediate', level: 'intermediate', title: 'I', full: 'Intermediate' },
-  { id: 'pm_advanced_2', level: 'advanced2', title: 'SM', full: 'Scalping Model Mentorship' },
+  { id: 'pm_advanced_2', level: 'advanced2', title: 'SM', full: 'Scalping Model Mentorship (archived)' },
   { id: 'pm_1v1', level: '1v1', title: '1', full: '1v1' },
   { id: 'pm_tas', level: 'tas', title: 'TAS', full: 'TA Scalping Model' },
   { id: 'pm_bootcamp_beginner', level: 'bootcamp_beginner', title: 'BB', full: 'Beginner Bootcamp' },
   { id: 'pm_bootcamp_advanced', level: 'bootcamp_advanced', title: 'AB', full: 'Advanced Bootcamp' },
 ];
+// Archived courses are deliberately absent from the content, homework and
+// dashboard lists below: they are no longer offered, so nothing new should be
+// authored against them. They remain in LEVELS, marked archived, because 59
+// students still hold those levels and there has to be a way to take one off
+// someone. Unarchiving is `update pm_courses set archived = false`.
 // Courses manageable in the Content tab. 1v1 is journal-only (no content),
 // so it is NOT listed here. TAFX Original IS a content course.
 const CONTENT_COURSES = [
   { id: 'pm_original', level: 'original', title: 'TAFX Original' },
   { id: 'pm_beginner', level: 'beginner', title: 'Beginner' },
   { id: 'pm_intermediate', level: 'intermediate', title: 'Intermediate' },
-  { id: 'pm_advanced', level: 'advanced', title: 'TAFX Advanced Course' },
-  { id: 'pm_advanced_2', level: 'advanced2', title: 'Scalping Model Mentorship' },
   { id: 'pm_tas', level: 'tas', title: 'TA Scalping Model' },
   { id: 'pm_bootcamp_beginner', level: 'bootcamp_beginner', title: 'Beginner Bootcamp' },
   { id: 'pm_bootcamp_advanced', level: 'bootcamp_advanced', title: 'Advanced Bootcamp' },
@@ -38,8 +41,6 @@ const CONTENT_COURSES = [
 const HOMEWORK_LEVELS = [
   { level: 'beginner', title: 'Beginner' },
   { level: 'intermediate', title: 'Intermediate' },
-  { level: 'advanced', title: 'TAFX Advanced Course' },
-  { level: 'advanced2', title: 'Scalping Model Mentorship' },
   { level: 'tas', title: 'TA Scalping Model' },
   { level: 'bootcamp_beginner', title: 'Beginner Bootcamp' },
   { level: 'bootcamp_advanced', title: 'Advanced Bootcamp' },
@@ -134,8 +135,6 @@ export default function Admin({ user, onLogout, onUpdated }) {
 const DASH_LEVELS = [
   { id: 'pm_beginner', level: 'beginner', title: 'Beginner', dot: '#6fae7d' },
   { id: 'pm_intermediate', level: 'intermediate', title: 'Intermediate', dot: '#1f5fbf' },
-  { id: 'pm_advanced', level: 'advanced', title: 'TAFX Advanced Course', dot: '#b06a9c' },
-  { id: 'pm_advanced_2', level: 'advanced2', title: 'Scalping Model Mentorship', dot: '#8b6fc0' },
 ];
 
 function AdminDashboard({ admin, goTo }) {
