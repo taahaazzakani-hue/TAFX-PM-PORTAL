@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import PositionLines from './PositionLines.jsx';
 import { createChart, CrosshairMode } from 'lightweight-charts';
 import { loadIndex, loadRecent, aggregate, TIMEFRAMES } from './replayData.js';
 import { call } from './api.js';
@@ -66,7 +67,7 @@ function killzoneFor(date) {
 // bars — the prop-firm challenge, so far. Replay stays a chart: it reports
 // which bar is showing and renders what it is handed, and knows nothing about
 // accounts or rules.
-export default function Replay({ user, hud, panel, onBarChange }) {
+export default function Replay({ user, hud, panel, onBarChange, position, onStops }) {
   const [index, setIndex] = useState(null);
   const [err, setErr] = useState(null);
 
@@ -539,6 +540,10 @@ export default function Replay({ user, hud, panel, onBarChange }) {
 
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <div ref={hostRef} style={{ height: '100%', width: '100%', cursor: picking ? SCISSORS : 'default' }} />
+
+            {position && (
+              <PositionLines seriesRef={seriesRef} position={position} onStops={onStops} />
+            )}
 
             {!picking && (
               <DrawLayer

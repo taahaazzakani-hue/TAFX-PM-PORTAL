@@ -187,3 +187,8 @@
 .chg-t__pnl.is-down { color: var(--red); }
 
 .chg-back { align-self: stretch; }
+
+/* How a trade ended, where it ended that way by itself. */
+.chg-t__why { font-style: normal; font-size: 10px; letter-spacing: .04em; opacity: .75; }
+.chg-t__why.is-stop { color: var(--red); }
+.chg-t__why.is-target { color: var(--green); }

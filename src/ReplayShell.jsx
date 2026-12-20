@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Replay from './Replay.jsx';
 import { callChallenge } from './api.js';
 import {
-  newSession, trade, flatten, evaluate, rollDay, readout,
+  newSession, trade, flatten, evaluate, rollDay, readout, setStops, applyStops,
   POINT_VALUE, DEFAULT_SPREAD, INSTRUMENT_LABEL, DRAWDOWN_KINDS,
 } from './challenge.js';
 import './challenge.css';
@@ -275,8 +275,22 @@ function RunSession({ user, record, onExit }) {
     setS((prev) => {
       if (prev.status !== 'running') return prev;
       let next = rollDay(prev, dayKeyOf(b.time));
+      // Stops are taken before the rules are checked, because a bar that
+      // stops you out and would also have breached the floor did the first
+      // of those first.
+      next = applyStops(next, b);
       next = evaluate(next, b.close, b.time * 1000);
       if (next !== prev) queueSave(next);
+      return next;
+    });
+  }, [queueSave]);
+
+  // Dragging a line writes to the session on release, not on every frame.
+  const onStopsChange = useCallback((patch) => {
+    setS((prev) => {
+      if (!prev.position) return prev;
+      const next = setStops(prev, patch);
+      queueSave(next);
       return next;
     });
   }, [queueSave]);
@@ -354,7 +368,13 @@ function RunSession({ user, record, onExit }) {
   return (
     <div className="chg-run">
       <div className="chg-run__chart">
-        <Replay user={user} hud={hud} onBarChange={onBarChange} />
+        <Replay
+          user={user}
+          hud={hud}
+          onBarChange={onBarChange}
+          position={s.position}
+          onStops={onStopsChange}
+        />
       </div>
 
       <aside className="chg-panel">
@@ -404,7 +424,10 @@ function RunSession({ user, record, onExit }) {
                 <li key={i}>
                   <span className={`chg-t__side is-${t.side}`}>{t.side === 'long' ? 'L' : 'S'}</span>
                   <span className="chg-t__lots">{t.lots}</span>
-                  <span className="chg-t__px">{t.entry.toFixed(2)} → {t.exit.toFixed(2)}</span>
+                  <span className="chg-t__px">
+                    {t.entry.toFixed(2)} → {t.exit.toFixed(2)}
+                    {t.exit_reason && <em className={`chg-t__why is-${t.exit_reason}`}> {t.exit_reason}</em>}
+                  </span>
                   <span className={`chg-t__pnl ${t.pnl >= 0 ? 'is-up' : 'is-down'}`}>{money(t.pnl)}</span>
                 </li>
               ))}

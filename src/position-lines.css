@@ -1,0 +1,47 @@
+/* The entry, stop and target drawn across the replay chart. The overlay lets
+   clicks through everywhere except the tags, so the chart underneath still
+   pans and the drawing tools still work. */
+.pl { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+
+.pl__row { position: absolute; left: 0; right: 0; top: 0; height: 0; will-change: transform; }
+.pl__line { position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed var(--c); opacity: .9; }
+
+.pl__tag {
+  position: absolute; left: 8px; top: -11px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px; border-radius: 5px;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  /* The row sets --c; the tag fills with it and writes on it in white.
+     'background: currentColor' here would resolve against the tag's own
+     colour, which is the white text — a white tag with white writing. */
+  background: var(--c); color: #fff;
+  pointer-events: auto;
+}
+.pl__tag.is-grab { cursor: ns-resize; }
+.pl__px { font-weight: 600; opacity: .95; }
+
+.pl__x {
+  border: 0; background: rgba(255,255,255,.22); color: #fff;
+  width: 14px; height: 14px; line-height: 1; border-radius: 3px;
+  cursor: pointer; font-size: 12px; padding: 0;
+}
+.pl__x:hover { background: rgba(255,255,255,.4); }
+
+/* Entry is the fact; stop and target are the two outcomes. */
+.pl__row.is-entry { --c: #6b8cff; }
+.pl__row.is-sl    { --c: #d9534f; }
+.pl__row.is-tp    { --c: #1d9d6a; }
+.pl__row.is-dragging .pl__line { opacity: 1; border-top-style: solid; }
+
+.pl__add {
+  position: absolute; right: 10px; bottom: 10px;
+  display: flex; gap: 6px; pointer-events: auto;
+}
+.pl__add button {
+  font-size: 11px; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  background: rgba(14, 19, 28, .82); color: #e7ecf5;
+  border: 1px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(8px);
+}
+.pl__add button:hover { border-color: #6b8cff; color: #fff; }

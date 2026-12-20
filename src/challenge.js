@@ -204,6 +204,50 @@ export function trade(s, side, lots, price, barTimeMs) {
   };
 }
 
+// Stops and targets. A line drawn on the chart that does not take you out is
+// decoration, so these are checked against every bar the replay reaches.
+export function setStops(s, { sl, tp }) {
+  if (!s.position) return s;
+  const pos = { ...s.position };
+  if (sl !== undefined) pos.sl = sl === null ? null : Number(sl);
+  if (tp !== undefined) pos.tp = tp === null ? null : Number(tp);
+  return { ...s, position: pos };
+}
+
+// Closing at an exact price rather than through trade(), because a stop fills
+// at its level: the spread is already paid on the way in, and charging it
+// again here would make every stop a little worse than the one drawn.
+function closeAt(s, price, barTimeMs, reason) {
+  const pos = s.position;
+  if (!pos) return s;
+  const move = pos.side === 'long' ? price - pos.entry : pos.entry - price;
+  const pnl = move * pos.lots * s.config.point_value;
+  return {
+    ...s,
+    balance: s.balance + pnl,
+    position: null,
+    trades: [...s.trades, {
+      side: pos.side, lots: pos.lots, entry: pos.entry, exit: price,
+      pnl, opened_at: pos.opened_at, closed_at: barTimeMs, exit_reason: reason,
+    }],
+  };
+}
+
+export function applyStops(s, bar) {
+  const pos = s.position;
+  if (!pos || s.status !== 'running' || !bar) return s;
+  const long = pos.side === 'long';
+  const hitSL = pos.sl != null && (long ? bar.low <= pos.sl : bar.high >= pos.sl);
+  const hitTP = pos.tp != null && (long ? bar.high >= pos.tp : bar.low <= pos.tp);
+  if (!hitSL && !hitTP) return s;
+  // When one bar contains both levels, open-high-low-close cannot say which
+  // came first. Take the stop: assuming the target filled would quietly
+  // flatter every result in the session.
+  return hitSL
+    ? closeAt(s, pos.sl, bar.time * 1000, 'stop')
+    : closeAt(s, pos.tp, bar.time * 1000, 'target');
+}
+
 export const flatten = (s, price, barTimeMs) =>
   (s.position ? trade(s, s.position.side === 'long' ? 'short' : 'long', s.position.lots, price, barTimeMs) : { session: s });
 
