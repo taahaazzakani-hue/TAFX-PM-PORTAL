@@ -425,3 +425,27 @@ html[data-theme='light'] .course-card .cover img.ph { opacity: 1; }
 
 /* The locked card keeps its overlay, so its text stays light. */
 html[data-theme='light'] .course-card.locked-card .body .ct { color: var(--ink); }
+
+/* ── Light theme: surfaces that were written for a dark one ───────────────
+   Found by scanning for hardcoded colours rather than waiting for each to be
+   reported. All of these read correctly on #0e131c and not at all on white. */
+
+/* The topbar was a near-black translucent bar. On a light page that is a
+   dark band across the top of every screen. */
+html[data-theme='light'] .topbar {
+  background: rgba(255, 255, 255, .86);
+}
+
+/* The booking calendar drew its grid in white at 5–7% opacity: invisible on
+   white, so the whole week collapsed into one blank sheet. Now dark hairlines
+   at the same weight. */
+html[data-theme='light'] .gcal {
+  --cal-rule: rgba(15, 23, 34, .10);
+  --cal-vrule: rgba(15, 23, 34, .07);
+  --cal-tint: rgba(37, 99, 235, .10);
+}
+html[data-theme='light'] .gcal-col.today { background: rgba(37, 99, 235, .06); }
+
+/* Sidebar dividers, same problem at 8%. */
+html[data-theme='light'] .sb-head { border-bottom-color: var(--line); }
+html[data-theme='light'] .sb-foot { border-top-color: var(--line); }
