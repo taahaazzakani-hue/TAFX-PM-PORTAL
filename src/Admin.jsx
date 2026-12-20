@@ -694,7 +694,18 @@ function BunnyPicker({ admin, onPick, onClose }) {
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 620 }}>
         <h3 className="serif">Your Bunny videos</h3>
         {state.error ? (
-          <div className="notice err" style={{ marginBottom: 0 }}>{state.error}<br /><br />Add your <b>BUNNY_API_KEY</b> and <b>BUNNY_LIBRARY_ID</b> as Edge Function secrets to enable this.</div>
+          // The secrets hint used to show on EVERY error, including network
+          // ones, which sends you chasing config that is already fine. Only
+          // the server saying so means the secrets are missing.
+          <div className="notice err" style={{ marginBottom: 0 }}>
+            {state.error}
+            <br /><br />
+            {/not configured|BUNNY_/i.test(state.error || '')
+              ? <>Add your <b>BUNNY_API_KEY</b> and <b>BUNNY_LIBRARY_ID</b> as Edge Function secrets to enable this.</>
+              : /failed to fetch|load failed|networkerror/i.test(state.error || '')
+                ? <>The request didn’t reach the server — this is a connection problem, not a setup one. Check your internet and try again.</>
+                : <>Try again. If it keeps happening, send this message on.</>}
+          </div>
         ) : (
           <>
             <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
