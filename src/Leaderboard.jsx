@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { call } from './api.js';
+import { callLeaderboard } from './api';
 
 /**
  * Backtest EFFORT leaderboard (student-facing).
@@ -25,12 +25,15 @@ function useCountdown(target) {
 export default function Leaderboard({ user }) {
   const [board, setBoard] = useState(null);
   const [period, setPeriod] = useState(null);
+  const [err, setErr] = useState(null);
   const cd = useCountdown(period?.resets_at);
 
   useEffect(() => {
-    call('backtest_leaderboard', { user_id: user.id })
+    callLeaderboard('backtest_leaderboard', { user_id: user.id })
       .then((d) => { setBoard(d.board || []); setPeriod(d.period || null); })
-      .catch(() => setBoard([]));
+      // A failure must not look like a freshly reset board, which is also
+      // empty — say so instead.
+      .catch((e) => { setErr(String(e?.message || e) || 'Could not load'); setBoard([]); });
   }, [user.id]);
 
   if (!board) return <div className="spinner" />;
@@ -75,7 +78,7 @@ export default function Leaderboard({ user }) {
         <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 16, borderColor: 'var(--gold)' }}>
           <div style={{ fontSize: 26, fontWeight: 800 }}>{medal(myRank - 1)}</div>
           <div style={{ flex: 1, minWidth: 160 }}>
-            <div style={{ fontWeight: 700 }}>You’re #{myRank} of {board.length} this month</div>
+            <div style={{ fontWeight: 700 }}>You’re #{myRank} of {board.length}</div>
             <div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
               {me.volume} backtest{me.volume !== 1 ? 's' : ''} · {me.activeDays} active day{me.activeDays !== 1 ? 's' : ''} · {me.streak}-day streak · {me.avgMarks ?? 0} avg confluences
             </div>
@@ -90,7 +93,7 @@ export default function Leaderboard({ user }) {
       {board.length === 0 ? (
         <div className="empty">
           <div className="big serif">Be the first</div>
-          <div>No backtests logged this month yet. Log one in your journal and you’ll appear here.</div>
+          <div>{err ? `The leaderboard could not be loaded (${err}). Refresh and try again.` : 'No backtests logged yet. Log one in your journal and you’ll appear here.'}</div>
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
@@ -132,7 +135,7 @@ export default function Leaderboard({ user }) {
 
       <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.6 }}>
         Effort points: each backtest = 10 · each day you backtested = 5 · each day of your current streak = 4 · average confluences per backtest = 6 each (capped at 5) · win rate adds a small tiebreak.
-        Volume counts most — a big session in one day is never penalised. Tagging your confluences properly earns bonus points. Log honestly, including losers. Only this month’s backtests count; the board resets on the 1st (your entries stay).
+        Volume counts most — a big session in one day is never penalised. Tagging your confluences properly earns bonus points. Log honestly, including losers. Only backtests logged during {period?.label || 'this period'} count; the board resets when the countdown runs out (your entries stay).
       </p>
     </div>
   );

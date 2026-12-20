@@ -13,10 +13,17 @@ const WATCHLIST_API = `${SUPABASE_URL}/functions/v1/pm-watchlist`;
 const TIMED_API = `${SUPABASE_URL}/functions/v1/pm-timed`;
 const CHALLENGE_API = `${SUPABASE_URL}/functions/v1/pm-challenge`;
 const REPORTS_API = `${SUPABASE_URL}/functions/v1/pm-reports`;
+const LEADERBOARD_API = `${SUPABASE_URL}/functions/v1/pm-leaderboard`;
 
 // NOTE: Online payment gateways (PayFast/Paystack) were removed. Subscriptions
 // are paid manually by EFT to the mentor; see payinfo.js for the details shown
 // to students, and the admin panel's "Record payment" for logging a payment.
+
+// The backtesting leaderboard lives in its own function so its season and
+// scope can be changed from pm_settings without redeploying pm-api.
+export async function callLeaderboard(action, body = {}) {
+  return post(LEADERBOARD_API, action, body);
+}
 
 export async function call(action, body = {}) {
   return post(API, action, body);
