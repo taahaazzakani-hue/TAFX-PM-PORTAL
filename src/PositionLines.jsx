@@ -36,7 +36,7 @@ const money = (n) => {
 const rr = (risk, reward) =>
   (risk < 0 && reward > 0 ? `1:${(reward / -risk).toFixed(1)}` : null);
 
-export default function PositionLines({ seriesRef, position, onStops, onClear }) {
+export default function PositionLines({ seriesRef, position, pointValue, onStops }) {
   const hostRef = useRef(null);
   const rowsRef = useRef({});
   const dragRef = useRef(null);
@@ -128,8 +128,11 @@ export default function PositionLines({ seriesRef, position, onStops, onClear })
   // A stop sits below a long and above a short; the target is the mirror. The
   // colours follow that rather than the direction of the trade, so a red line
   // always means the losing side wherever it is on the screen.
-  const slPnl = sl == null ? null : pnlAt(sl, position, pointValue);
-  const tpPnl = tp == null ? null : pnlAt(tp, position, pointValue);
+  // Without a point value there is no honest figure to show, so the tags
+  // carry the price alone rather than a NaN or a guessed number.
+  const pv = Number.isFinite(Number(pointValue)) ? Number(pointValue) : null;
+  const slPnl = sl == null || pv == null ? null : pnlAt(sl, position, pv);
+  const tpPnl = tp == null || pv == null ? null : pnlAt(tp, position, pv);
   const ratio = slPnl != null && tpPnl != null ? rr(slPnl, tpPnl) : null;
 
   const rows = [
