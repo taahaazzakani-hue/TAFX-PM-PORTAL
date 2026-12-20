@@ -190,6 +190,14 @@ function readDiscordReturn() {
 }
 
 export default function Portal({ user: initialUser, onLogout, onUpdated }) {
+  // The signed-in app is light; the sign-in page behind it is not. Set on
+  // <html> rather than a wrapper so the page background and the scrollbars
+  // follow too, and cleared on the way out so logging out returns to dark.
+  useEffect(() => {
+    document.documentElement.dataset.theme = 'light';
+    return () => { delete document.documentElement.dataset.theme; };
+  }, []);
+
   const [user, setUser] = useState(initialUser);
   const [content, setContent] = useState(null);
   const [discordReturn] = useState(readDiscordReturn);
