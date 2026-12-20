@@ -285,6 +285,21 @@ table.grid th { color: var(--ink-faint); }
 .lv-intermediate, .dot-intermediate { --lv: #3b82f6; }
 .lv-advanced,     .dot-advanced     { --lv: #e84e96; }
 .lv-advanced2,    .dot-advanced2    { --lv: #9573ef; }
+/* Both bootcamps share one hue. They are two tracks of one programme, and
+   the titles already say which — so colour carries "this is the bootcamp"
+   and the text carries "beginner or advanced".
+   Picked by search rather than by eye: it is the furthest available hue from
+   the existing five, at ΔE 15.5 for normal vision and 10.3 under
+   deuteranopia and protanopia. Two more hues would not have fitted; the
+   space is already tight (see the note on intermediate vs advanced2). */
+.lv-bootcamp_beginner, .dot-bootcamp_beginner,
+.lv-bootcamp_advanced, .dot-bootcamp_advanced { --lv: #58b7e3; }
+
+/* Known problem, pre-dating the bootcamps: intermediate (#3b82f6) and
+   advanced2 (#9573ef) sit ΔE 10.9 apart for normal vision — under the 15
+   floor — and 1.1 apart under deuteranopia, which is indistinguishable.
+   Re-stepping one of them means every student's nav changes colour, so it
+   is left for a deliberate decision rather than slipped in here. */
 
 .nav-course .stage-dot { background: var(--lv); }
 
@@ -375,6 +390,9 @@ html[data-theme='light'] .lv-beginner,     html[data-theme='light'] .dot-beginne
 html[data-theme='light'] .lv-intermediate, html[data-theme='light'] .dot-intermediate { --lv: #2563eb; }
 html[data-theme='light'] .lv-advanced,     html[data-theme='light'] .dot-advanced     { --lv: #c02472; }
 html[data-theme='light'] .lv-advanced2,    html[data-theme='light'] .dot-advanced2    { --lv: #6d4bd0; }
+/* Same hue, stepped down to 4.5:1 on white. */
+html[data-theme='light'] .lv-bootcamp_beginner, html[data-theme='light'] .dot-bootcamp_beginner,
+html[data-theme='light'] .lv-bootcamp_advanced, html[data-theme='light'] .dot-bootcamp_advanced { --lv: #0e7fa9; }
 
 /* The dark theme pulls the card body up over the cover photo and relies on a
    scrim and a text-shadow to keep the title readable. That does not survive

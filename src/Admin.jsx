@@ -19,6 +19,8 @@ const LEVELS = [
   { id: 'pm_advanced_2', level: 'advanced2', title: 'SM', full: 'Scalping Model Mentorship' },
   { id: 'pm_1v1', level: '1v1', title: '1', full: '1v1' },
   { id: 'pm_tas', level: 'tas', title: 'TAS', full: 'TA Scalping Model' },
+  { id: 'pm_bootcamp_beginner', level: 'bootcamp_beginner', title: 'BB', full: 'Beginner Bootcamp' },
+  { id: 'pm_bootcamp_advanced', level: 'bootcamp_advanced', title: 'AB', full: 'Advanced Bootcamp' },
 ];
 // Courses manageable in the Content tab. 1v1 is journal-only (no content),
 // so it is NOT listed here. TAFX Original IS a content course.
@@ -29,6 +31,8 @@ const CONTENT_COURSES = [
   { id: 'pm_advanced', level: 'advanced', title: 'TAFX Advanced Course' },
   { id: 'pm_advanced_2', level: 'advanced2', title: 'Scalping Model Mentorship' },
   { id: 'pm_tas', level: 'tas', title: 'TA Scalping Model' },
+  { id: 'pm_bootcamp_beginner', level: 'bootcamp_beginner', title: 'Beginner Bootcamp' },
+  { id: 'pm_bootcamp_advanced', level: 'bootcamp_advanced', title: 'Advanced Bootcamp' },
 ];
 // Levels that have homework (journaling levels except 1v1 which is journal-only mentorship).
 const HOMEWORK_LEVELS = [
@@ -37,6 +41,8 @@ const HOMEWORK_LEVELS = [
   { level: 'advanced', title: 'TAFX Advanced Course' },
   { level: 'advanced2', title: 'Scalping Model Mentorship' },
   { level: 'tas', title: 'TA Scalping Model' },
+  { level: 'bootcamp_beginner', title: 'Beginner Bootcamp' },
+  { level: 'bootcamp_advanced', title: 'Advanced Bootcamp' },
 ];
 
 // Attachments are no longer PDF-only — a lesson may carry LUTs, a preset pack,
