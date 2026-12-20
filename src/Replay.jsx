@@ -67,7 +67,7 @@ function killzoneFor(date) {
 // bars — the prop-firm challenge, so far. Replay stays a chart: it reports
 // which bar is showing and renders what it is handed, and knows nothing about
 // accounts or rules.
-export default function Replay({ user, hud, panel, onBarChange, position, onStops }) {
+export default function Replay({ user, hud, panel, onBarChange, position, pointValue, onStops }) {
   const [index, setIndex] = useState(null);
   const [err, setErr] = useState(null);
 
@@ -542,7 +542,7 @@ export default function Replay({ user, hud, panel, onBarChange, position, onStop
             <div ref={hostRef} style={{ height: '100%', width: '100%', cursor: picking ? SCISSORS : 'default' }} />
 
             {position && (
-              <PositionLines seriesRef={seriesRef} position={position} onStops={onStops} />
+              <PositionLines seriesRef={seriesRef} position={position} pointValue={pointValue} onStops={onStops} />
             )}
 
             {!picking && (

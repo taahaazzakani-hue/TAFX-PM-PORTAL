@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Replay from './Replay.jsx';
+import Boundary from './Boundary.jsx';
 import { callChallenge } from './api.js';
 import {
   newSession, trade, flatten, evaluate, rollDay, readout, setStops, applyStops,
@@ -48,8 +49,12 @@ export default function ReplayShell({ user, canChallenge }) {
   if (!canChallenge || !enabled) return <Replay user={user} />;
 
   if (record) {
-    return <RunSession user={user} record={record}
-      onExit={() => { setRecord(null); setOpen(null); load(); }} />;
+    return (
+      <Boundary label="This challenge could not be opened">
+        <RunSession user={user} record={record}
+          onExit={() => { setRecord(null); setOpen(null); load(); }} />
+      </Boundary>
+    );
   }
 
   const strip = (
