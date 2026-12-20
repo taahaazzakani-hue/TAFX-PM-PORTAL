@@ -12,6 +12,7 @@ import Profile from './Profile.jsx';
 import RiskCalculator from './RiskCalculator.jsx';
 import Charts from './Charts.jsx';
 import ReplayShell from './ReplayShell.jsx';
+import LectureReport from './LectureReport.jsx';
 import Replay from './Replay.jsx';
 import { IcGrid, IcBook, IcGem, IcJournal, IcClipboard, IcPercent, IcUser, IcSearch, IcChevron, IcTrophy, IcCalendar, IcTag, IcChart, IcVideo, IcTimer } from './Icons.jsx';
 import Leaderboard from './Leaderboard.jsx';
@@ -277,6 +278,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   if (!content) return <WorkspaceLoading />;
 
   const myLevels = user.levels || [];
+  const inBootcamp = myLevels.some((l) => l === 'bootcamp_beginner' || l === 'bootcamp_advanced');
   // Live Charts is still being tested — only Taaha's own account sees it.
   // Widen this (or drop it) once it is ready for students.
   const CHARTS_TESTERS = ['smctaaha@gmail.com'];
@@ -368,6 +370,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {hasJournal && <NavItem id="leaderboard" icon={<IcTrophy />} label="Student Leaderboard" />}
           {timed && <NavItem id="timed" icon={<IcTimer />} label="Timed Ranges" />}
           {hasHomework && <NavItem id="homework" icon={<IcClipboard />} label="Homework" />}
+          {inBootcamp && <NavItem id="report" icon={<IcClipboard />} label="Lecture Report" />}
           <NavItem id="bookings" icon={<IcCalendar />} label="Book a 1v1" />
           <NavItem id="broker" icon={<IcTag />} label="Recommended Broker" />
           <NavItem id="calculator" icon={<IcPercent />} label="Risk Management" />
@@ -386,7 +389,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
       <main className="main">
         <div className="topbar">
           <button className="burger" onClick={() => setNavOpen(true)}>☰</button>
-          <h2>{view === 'dashboard' ? 'Home' : view === 'pm' ? 'Private Mentorship' : view === 'learn' ? (activeVideo ? 'Lesson' : course?.title || 'Learning') : view === 'leaderboard' ? 'Student Leaderboard' : view === 'journal' ? 'Trading Journal' : view === 'timed' ? (timed?.label || 'Timed Ranges') : view === 'homework' ? 'Homework' : view === 'calculator' ? 'Risk Management' : view === 'bookings' ? 'Book a 1v1' : view === 'charts' ? 'Live Charts' : view === 'replay' ? 'Bar Replay' : view === 'broker' ? 'Recommended Broker' : 'Profile'}</h2>
+          <h2>{view === 'dashboard' ? 'Home' : view === 'pm' ? 'Private Mentorship' : view === 'learn' ? (activeVideo ? 'Lesson' : course?.title || 'Learning') : view === 'leaderboard' ? 'Student Leaderboard' : view === 'journal' ? 'Trading Journal' : view === 'timed' ? (timed?.label || 'Timed Ranges') : view === 'homework' ? 'Homework' : view === 'calculator' ? 'Risk Management' : view === 'bookings' ? 'Book a 1v1' : view === 'report' ? 'Lecture Report' : view === 'charts' ? 'Live Charts' : view === 'replay' ? 'Bar Replay' : view === 'broker' ? 'Recommended Broker' : 'Profile'}</h2>
         </div>
         <div className="content">
           <BillingNotice billing={user.billing} user={user} />
@@ -410,6 +413,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {view === 'calculator' && <RiskCalculator />}
           {view === 'charts' && canSeeCharts && <Charts user={user} />}
           {view === 'replay' && canSeeCharts && <ReplayShell user={user} canChallenge={canSeeCharts} />}
+          {view === 'report' && inBootcamp && <LectureReport user={user} />}
           {view === 'bookings' && <Bookings user={user} onLeave={() => setView('dashboard')} />}
           {view === 'broker' && <Broker />}
           {view === 'profile' && <Profile user={user} initialNotice={discordReturn} onUpdated={(u) => { const merged = { ...user, ...u }; setUser(merged); onUpdated && onUpdated(merged); }} />}

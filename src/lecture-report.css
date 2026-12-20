@@ -1,0 +1,48 @@
+/* The after-class report. Deliberately plain: it is a form a tired student
+   fills in at 11pm, not a dashboard. */
+.lrep { max-width: 720px; }
+
+.lrep__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 20px; flex-wrap: wrap; margin-bottom: 22px;
+}
+.lrep__h { font-family: var(--serif); font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+.lrep__sub { margin: 0; color: var(--ink-soft); max-width: 52ch; line-height: 1.55; }
+
+.lrep__days { display: flex; flex-wrap: wrap; gap: 6px; }
+.lrep__day {
+  position: relative; padding: 8px 13px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-soft);
+}
+.lrep__day:hover { border-color: var(--ink-faint); }
+.lrep__day.is-on { background: var(--gold); border-color: var(--gold); color: #fff; font-weight: 600; }
+/* A day already filed reads as done without stopping you editing it. */
+.lrep__day.is-filed { border-color: color-mix(in srgb, var(--green) 55%, transparent); }
+.lrep__day.is-on.is-filed { border-color: var(--gold); }
+.lrep__tick { margin-left: 6px; font-size: 11px; color: var(--green); }
+.lrep__day.is-on .lrep__tick { color: #fff; }
+
+.lrep__form { display: flex; flex-direction: column; gap: 18px; margin-top: 20px; }
+.lrep__form textarea { width: 100%; resize: vertical; line-height: 1.55; }
+
+.lrep__reply {
+  margin-top: 16px; padding: 14px 16px; border-radius: 10px;
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
+}
+.lrep__reply-h {
+  margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--gold);
+}
+.lrep__reply p { margin: 0; color: var(--ink); line-height: 1.55; white-space: pre-wrap; }
+
+.lrep__files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.lrep__file {
+  display: inline-flex; align-items: center; gap: 7px; font-size: 12px;
+  padding: 5px 10px; border-radius: 999px;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--ink-soft);
+}
+.lrep__file button { border: 0; background: none; cursor: pointer; color: var(--ink-faint); font-size: 14px; padding: 0; }
+.lrep__file button:hover { color: var(--red); }
+
+.lrep__ok { margin: 0; color: var(--green); font-size: 14px; }
