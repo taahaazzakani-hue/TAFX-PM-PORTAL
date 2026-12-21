@@ -45,9 +45,9 @@ export default function Leaderboard({ user }) {
   return (
     <div>
       <div className="hero-card" style={{ marginBottom: 14 }}>
-        <div className="eyebrow">Backtesting · {period?.label || 'This month'}</div>
-        <h1 style={{ fontSize: 28 }}>Student Leaderboard</h1>
-        <div className="meta">Ranked on the work you put in — how many backtests you log, how consistently, and how thoroughly you tag your confluences. Not on profit.</div>
+        <div className="eyebrow">{period?.label || 'Bootcamp'}</div>
+        <h1 style={{ fontSize: 28 }}>Bootcamp Leaderboard</h1>
+        <div className="meta">Ranked on two things only: turning up to the lecture, and filing your report afterwards. Beginner and Advanced share one board, each scored against their own group's lectures.</div>
       </div>
 
       {cd && (
@@ -60,7 +60,7 @@ export default function Leaderboard({ user }) {
           <div style={{ flex: 1, minWidth: 180 }}>
             <div style={{ fontWeight: 700, fontSize: 14 }}>Board resets in {cd.d}d {cd.h}h {cd.m}m {cd.s}s</div>
             <div style={{ fontSize: 12, color: 'var(--ink-soft)' }}>
-              Rankings start fresh on the 1st. Your journal entries are never deleted — only the standings reset.
+              Standings close at the end of the bootcamp. Nothing you have filed is deleted.
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -80,12 +80,12 @@ export default function Leaderboard({ user }) {
           <div style={{ flex: 1, minWidth: 160 }}>
             <div style={{ fontWeight: 700 }}>You’re #{myRank} of {board.length}</div>
             <div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
-              {me.volume} backtest{me.volume !== 1 ? 's' : ''} · {me.activeDays} active day{me.activeDays !== 1 ? 's' : ''} · {me.streak}-day streak · {me.avgMarks ?? 0} avg confluences
+              {me.attended}/{me.lectures} lecture{me.lectures !== 1 ? 's' : ''} attended · {me.reports}/{me.lectures} report{me.lectures !== 1 ? 's' : ''} filed
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--gold)' }}>{me.effort}</div>
-            <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>effort points</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--gold)' }}>{me.score}</div>
+            <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>points</div>
           </div>
         </div>
       )}
@@ -93,14 +93,14 @@ export default function Leaderboard({ user }) {
       {board.length === 0 ? (
         <div className="empty">
           <div className="big serif">Be the first</div>
-          <div>{err ? `The leaderboard could not be loaded (${err}). Refresh and try again.` : 'No backtests logged yet. Log one in your journal and you’ll appear here.'}</div>
+          <div>{err ? `The leaderboard could not be loaded (${err}). Refresh and try again.` : 'No bootcamp students yet.'}</div>
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="grid">
             <thead>
               <tr>
-                <th>#</th><th>Student</th><th>Effort</th><th>Backtests</th><th>Active days</th><th>Streak</th><th>Avg confluences</th><th>Win rate</th>
+                <th>#</th><th>Student</th><th>Points</th><th>Group</th><th>Attended</th><th>Reports</th>
               </tr>
             </thead>
             <tbody>
@@ -119,12 +119,10 @@ export default function Leaderboard({ user }) {
                         <span style={{ fontWeight: isMe ? 700 : 600 }}>{r.name}{isMe ? ' (you)' : ''}</span>
                       </div>
                     </td>
-                    <td style={{ fontWeight: 700, color: 'var(--gold)' }}>{r.effort}</td>
-                    <td style={{ fontWeight: 600 }}>{r.volume}</td>
-                    <td>{r.activeDays}</td>
-                    <td>{r.streak > 0 ? r.streak : '—'}</td>
-                    <td>{(r.avgMarks ?? 0).toFixed(1)}</td>
-                    <td>{r.winRate}%</td>
+                    <td style={{ fontWeight: 700, color: 'var(--gold)' }}>{r.score}</td>
+                    <td style={{ fontSize: 12, color: 'var(--ink-soft)' }}>{r.level === 'bootcamp_advanced' ? 'Advanced' : 'Beginner'}</td>
+                    <td style={{ fontWeight: 600 }}>{r.attended}/{r.lectures}</td>
+                    <td style={{ fontWeight: 600, color: r.reports < r.attended ? 'var(--gold)' : undefined }}>{r.reports}/{r.lectures}</td>
                   </tr>
                 );
               })}
@@ -134,8 +132,8 @@ export default function Leaderboard({ user }) {
       )}
 
       <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.6 }}>
-        Effort points: each backtest = 10 · each day you backtested = 5 · each day of your current streak = 4 · average confluences per backtest = 6 each (capped at 5) · win rate adds a small tiebreak.
-        Volume counts most — a big session in one day is never penalised. Tagging your confluences properly earns bonus points. Log honestly, including losers. Only backtests logged during {period?.label || 'this period'} count; the board resets when the countdown runs out (your entries stay).
+        Each lecture attended = 10 points · each lecture report filed = 10 points. Nothing else counts — not backtests, not win rate.
+        Only lectures that have already happened are counted, so missing a class you have not had yet costs you nothing. Attendance is taken from the Discord lecture room, so link your Discord or you will be marked absent for classes you sat through.
       </p>
     </div>
   );
