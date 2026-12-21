@@ -24,12 +24,40 @@ Railway's variables — never in the frontend.
 3. Invite with the `bot` scope and *View Channels* + *Connect* on the lecture
    room, so it can see who is in there. It never speaks or joins.
 
+## Discord roles
+
+The bot also gives linked students the Discord role their portal level says
+they should have — `bootcamp_beginner` to BEGINNER BOOTCAMP,
+`bootcamp_advanced` to ADVANCED BOOTCAMP — checked every minute, so someone
+who links mid-lecture gets into the room without waiting.
+
+Two things it needs, and both fail quietly in Discord's UI if missed:
+
+1. The bot needs **Manage Roles**.
+2. The bot's own role must sit **above** the bootcamp roles in
+   Server Settings → Roles. Discord refuses to assign any role at or above
+   the bot's highest one. The log says so once rather than every minute.
+
+Roles are matched by **name**, not id, so renaming or rebuilding a role is
+fine. Removing roles is off by default (`strip_roles`): several people hold
+the bootcamp roles in Discord but have no portal account, and a tidy-up pass
+would strip them.
+
 ## Which room counts
 
 `pm_settings` key `attendance`, as JSON:
 
 ```json
-{ "channel_ids": ["123456789"] }
+{
+  "min_minutes": 20,
+  "channel_ids": ["123456789"],
+  "sync_roles": true,
+  "strip_roles": false,
+  "roles": {
+    "bootcamp_beginner": "BEGINNER BOOTCAMP",
+    "bootcamp_advanced": "ADVANCED BOOTCAMP"
+  }
+}
 ```
 
 Empty or missing means every voice channel counts. The bot re-reads this every

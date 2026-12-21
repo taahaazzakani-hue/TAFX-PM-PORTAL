@@ -36,6 +36,7 @@ const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const FLUSH_MS = 60_000;        // bank time once a minute
 const CONFIG_MS = 120_000;      // re-read the room setting, so admin can change it live
 const MEMBER_SYNC_MS = 3600_000;
+const ROLE_SYNC_MS = 60_000;
 const HOUR = 3600_000;
 
 // The portal runs on SAST; keep the register on the same days as everything else.
@@ -45,11 +46,27 @@ const now = () => Date.now();
 /** channel ids that count as the lecture room; empty = every voice channel. */
 let trackedChannels = [];
 
+/**
+ * portal level -> Discord role NAME. Matched by name rather than id so the
+ * roles can be renamed or rebuilt without anyone editing a config.
+ */
+let roleMap = { bootcamp_beginner: 'BEGINNER BOOTCAMP', bootcamp_advanced: 'ADVANCED BOOTCAMP' };
+let syncRolesOn = true;
+/**
+ * Removing roles is OFF by default, and should stay off unless you are sure.
+ * Several people hold the bootcamp roles in Discord but have no portal account
+ * at all; a tidy-up pass would quietly strip them.
+ */
+let stripRoles = false;
+
 async function loadConfig() {
   try {
     const { data } = await db.from('pm_settings').select('value').eq('key', 'attendance').maybeSingle();
     const cfg = data?.value ? JSON.parse(data.value) : {};
     trackedChannels = Array.isArray(cfg.channel_ids) ? cfg.channel_ids.map(String) : [];
+    if (cfg.roles && typeof cfg.roles === 'object') roleMap = cfg.roles;
+    if (typeof cfg.sync_roles === 'boolean') syncRolesOn = cfg.sync_roles;
+    if (typeof cfg.strip_roles === 'boolean') stripRoles = cfg.strip_roles;
   } catch (e) {
     console.error('config read failed, keeping previous', e?.message || e);
   }
@@ -164,6 +181,55 @@ async function syncMembers(guild) {
   }
 }
 
+const warned = new Set();
+const warnOnce = (key, msg) => { if (!warned.has(key)) { warned.add(key); console.error(msg); } };
+
+/**
+ * Give linked students the Discord role their portal level says they should
+ * have. Add-only by default: see stripRoles above.
+ */
+async function syncRoles(guild) {
+  if (!syncRolesOn || !roleMap || Object.keys(roleMap).length === 0) return;
+  try {
+    const { data: students } = await db.from('pm_users')
+      .select('id,name,discord_user_id,levels')
+      .eq('role', 'student').eq('status', 'approved')
+      .not('discord_user_id', 'is', null);
+    if (!students?.length) return;
+
+    const byName = new Map();
+    for (const r of guild.roles.cache.values()) byName.set(r.name.trim().toLowerCase(), r);
+    const me = guild.members.me;
+
+    let added = 0, removed = 0;
+    for (const [level, roleName] of Object.entries(roleMap)) {
+      const role = byName.get(String(roleName).trim().toLowerCase());
+      if (!role) { warnOnce(`norole:${roleName}`, `No Discord role named "${roleName}" in ${guild.name}`); continue; }
+      // Discord refuses a role at or above the bot's own highest role, so say
+      // which it is rather than failing once per student every minute.
+      if (me && role.comparePositionTo(me.roles.highest) >= 0) {
+        warnOnce(`above:${role.id}`, `Cannot manage "${role.name}" — drag the bot's role above it in Server Settings > Roles`);
+        continue;
+      }
+      for (const u of students) {
+        const member = guild.members.cache.get(u.discord_user_id);
+        if (!member) continue;
+        const should = (u.levels || []).includes(level);
+        const has = member.roles.cache.has(role.id);
+        try {
+          if (should && !has) { await member.roles.add(role, 'TaahaFX portal level'); added++; }
+          else if (!should && has && stripRoles) { await member.roles.remove(role, 'Removed on the TaahaFX portal'); removed++; }
+        } catch (e) {
+          warnOnce(`member:${u.discord_user_id}:${role.id}`, `Could not change ${role.name} for ${u.name}: ${e?.message || e}`);
+        }
+      }
+    }
+    if (added || removed) console.log(`roles: +${added} -${removed}`);
+  } catch (e) {
+    console.error('role sync failed', e?.message || e);
+  }
+}
+
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMembers],
 });
@@ -183,7 +249,11 @@ client.once(Events.ClientReady, async (c) => {
       }
     }
     await syncMembers(guild);
+    await syncRoles(guild);
     setInterval(() => syncMembers(guild), MEMBER_SYNC_MS);
+    // Roles are checked often so a student who links mid-lecture gets into the
+    // room without waiting for the hourly roster sync.
+    setInterval(() => syncRoles(guild), ROLE_SYNC_MS);
   }
 
   setInterval(flushAll, FLUSH_MS);
