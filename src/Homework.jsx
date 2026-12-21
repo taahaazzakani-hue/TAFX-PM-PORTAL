@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { call, callGates } from './api.js';
+import React, { useEffect, useState, useRef } from 'react';
+import { call, callGates, callHwSubmit, uploadImage } from './api';
 
 // Keep in step with LV_LABEL in Admin.jsx. 'advanced' is the TAFX Advanced
 // Course; 'advanced2' is the final PM tier, renamed Scalping Model Mentorship.
@@ -76,6 +76,10 @@ export default function Homework({ user }) {
 function SubmitModal({ hw, user, onClose, onDone }) {
   const [text, setText] = useState('');
   const [link, setLink] = useState('');
+  const [images, setImages] = useState([]);
+  const [upBusy, setUpBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const picker = useRef(null);
   const [busy, setBusy] = useState(false);
   const [gate, setGate] = useState(undefined);   // journal-backed homework, if any
 
@@ -92,14 +96,34 @@ function SubmitModal({ hw, user, onClose, onDone }) {
   const required = gate?.required || 0;
   const short = journalBacked && logged < required;
 
-  async function submit() {
-    setBusy(true);
+  // Most of these tasks ask for a drawn or marked-up chart, so the picture
+  // is the homework — not a nice-to-have beside it.
+  async function addImages(files) {
+    const picked = [...files].filter((x) => x.type.startsWith('image/'));
+    if (!picked.length) return;
+    setUpBusy(true); setErr('');
     try {
-      await call('homework_submit', {
-        homework_id: hw.id, user_id: user.id, text,
+      const added = [];
+      for (const file of picked) added.push({ url: await uploadImage(file, 'homework-submissions'), name: file.name });
+      setImages((s) => [...s, ...added]);
+    } catch (e) {
+      setErr('That picture could not be uploaded. ' + String(e?.message || e));
+    } finally {
+      setUpBusy(false);
+      if (picker.current) picker.current.value = '';
+    }
+  }
+
+  async function submit() {
+    setBusy(true); setErr('');
+    try {
+      await callHwSubmit('submit', {
+        homework_id: hw.id, user_id: user.id, text, images,
         link: journalBacked ? `journal:${logged}/${required}` : link,
       });
       onDone();
+    } catch (e) {
+      setErr(String(e?.message || e));
     } finally { setBusy(false); }
   }
 
@@ -139,6 +163,32 @@ function SubmitModal({ hw, user, onClose, onDone }) {
           <textarea value={text} onChange={(e) => setText(e.target.value)}
             placeholder={journalBacked ? 'Tell your mentor what the backtests taught you\u2026' : 'Type your response\u2026'} />
         </div>
+
+        <div className="field">
+          <label>Pictures{journalBacked ? ' (optional)' : ''}</label>
+          {images.length > 0 && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+              {images.map((img, i) => (
+                <div key={i} style={{ position: 'relative', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden', lineHeight: 0 }}>
+                  <img src={img.url} alt={img.name || ''} style={{ width: 110, height: 74, objectFit: 'cover', display: 'block' }} />
+                  <button type="button" className="mini-btn bad"
+                    style={{ position: 'absolute', top: 4, right: 4, padding: '2px 7px', fontSize: 11 }}
+                    onClick={() => setImages((s) => s.filter((_, n) => n !== i))}>✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <input ref={picker} type="file" accept="image/*" multiple style={{ display: 'none' }}
+            onChange={(e) => addImages(e.target.files)} />
+          <button type="button" className="mini-btn" disabled={upBusy} onClick={() => picker.current?.click()}>
+            {upBusy ? 'Uploading…' : images.length ? '+ Add another picture' : '+ Attach a picture'}
+          </button>
+          <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 6 }}>
+            Photograph or screenshot your work — your journal page, your marked-up chart.
+          </div>
+        </div>
+
+        {err && <div className="notice err" style={{ marginBottom: 12 }}>{err}</div>}
 
         {!journalBacked && (
           <div className="field"><label>Link (optional — TradingView, Drive, etc.)</label>

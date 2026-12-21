@@ -886,6 +886,16 @@ function SubsModal({ data, onClose }) {
         <div style={{ fontWeight: 600 }}>{s.name || 'Student'}</div>
         {s.text && <p style={{ fontSize: 14, color: 'var(--ink-soft)', marginTop: 6, whiteSpace: 'pre-wrap' }}>{s.text}</p>}
         {s.link && <a href={s.link} target="_blank" rel="noreferrer" style={{ color: 'var(--gold)', fontSize: 13 }}>{s.link}</a>}
+        {(s.images || []).length > 0 && (
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+            {s.images.map((img, i) => (
+              <a key={i} href={img.url} target="_blank" rel="noreferrer" title={img.name || 'Open full size'}
+                style={{ display: 'block', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden', lineHeight: 0 }}>
+                <img src={img.url} alt={img.name || ''} style={{ width: 150, height: 100, objectFit: 'cover', display: 'block' }} />
+              </a>
+            ))}
+          </div>
+        )}
         <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 6 }}>{new Date(Number(s.submitted_at)).toLocaleString()}</div>
       </div>
     ))}

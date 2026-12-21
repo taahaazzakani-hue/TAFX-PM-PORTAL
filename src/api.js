@@ -15,10 +15,17 @@ const CHALLENGE_API = `${SUPABASE_URL}/functions/v1/pm-challenge`;
 const REPORTS_API = `${SUPABASE_URL}/functions/v1/pm-reports`;
 const LEADERBOARD_API = `${SUPABASE_URL}/functions/v1/pm-leaderboard`;
 const ATTENDANCE_API = `${SUPABASE_URL}/functions/v1/pm-attendance`;
+const HW_SUBMIT_API = `${SUPABASE_URL}/functions/v1/pm-hw-submit`;
 
 // NOTE: Online payment gateways (PayFast/Paystack) were removed. Subscriptions
 // are paid manually by EFT to the mentor; see payinfo.js for the details shown
 // to students, and the admin panel's "Record payment" for logging a payment.
+
+// Homework submission. Separate from pm-api, whose homework_submit reads
+// only text and link and would drop attachments.
+export async function callHwSubmit(action, body = {}) {
+  return post(HW_SUBMIT_API, action, body);
+}
 
 // Bootcamp register, fed by the Discord attendance bot.
 export async function callAttendance(action, body = {}) {
