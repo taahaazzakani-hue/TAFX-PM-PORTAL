@@ -78,12 +78,13 @@ const seat = (id, secs, date = '2026-12-21') => {
 console.log('\nledger');
 seat('D_LINKED', 60);
 tick('D_LINKED', live.get('D_LINKED'), false);
-check('tick moves time into the ledger, not the database', owed.get('D_LINKED|2026-12-21') === 60 && attendance.length === 0);
+check('tick moves time into the ledger, not the database', owed.get('D_LINKED|2026-12-21')?.secs === 60 && attendance.length === 0);
 
 await settle();
 check('settle writes it', seconds('D_LINKED') === 60, `got ${seconds('D_LINKED')}`);
 check('ledger cleared on success', !owed.has('D_LINKED|2026-12-21'));
 check('links to the portal student when one claims the account', rowFor('D_LINKED')?.user_id === 'pmu_linked');
+check('records which voice room they were in', rowFor('D_LINKED')?.channel_id === 'c1');
 
 console.log('\naccumulating');
 tick('D_LINKED', seat('D_LINKED', 30), false);
@@ -100,7 +101,7 @@ console.log('\ndatabase down');
 failing = true;
 tick('D_LINKED', seat('D_LINKED', 120), false);
 await settle();
-check('nothing lost — still owed', owed.get('D_LINKED|2026-12-21') === 120);
+check('nothing lost — still owed', owed.get('D_LINKED|2026-12-21')?.secs === 120);
 check('database unchanged while down', seconds('D_LINKED') === 90);
 
 failing = false;
@@ -114,7 +115,7 @@ const e = seat('D_LEAVER', 300);
 tick('D_LEAVER', e, true);            // the leave path
 await settle();
 check('session removed from live', !live.has('D_LEAVER'));
-check('their lecture is still owed, not dropped', owed.get('D_LEAVER|2026-12-21') === 300);
+check('their lecture is still owed, not dropped', owed.get('D_LEAVER|2026-12-21')?.secs === 300);
 
 failing = false;
 await settle();
@@ -123,8 +124,8 @@ check('whole session recovered after a failed leave', seconds('D_LEAVER') === 30
 console.log('\nlecture day');
 check('a session keeps the day it started on', (() => {
   owed.clear();
-  tick('D_NIGHT', { since: Date.now() - 10_000, date: '2026-12-24' }, true);
-  return owed.get('D_NIGHT|2026-12-24') === 10;
+  tick('D_NIGHT', { since: Date.now() - 10_000, date: '2026-12-24', channelId: 'c9' }, true);
+  return owed.get('D_NIGHT|2026-12-24')?.secs === 10;
 })());
 check('day follows SAST, not UTC', sastDate(Date.UTC(2026, 11, 21, 23, 0)) === '2026-12-22');
 

@@ -81,12 +81,14 @@ function tick(discordId, entry, stop) {
   if (stop) live.delete(discordId); else entry.since = t;
   if (secs <= 0) return;
   const key = `${discordId}|${entry.date}`;
-  owed.set(key, (owed.get(key) || 0) + secs);
+  const prev = owed.get(key);
+  owed.set(key, { secs: (prev?.secs || 0) + secs, channelId: prev?.channelId || entry.channelId });
 }
 
 /** Write the ledger out. Anything that fails stays owed and is retried. */
 async function settle() {
-  for (const [key, secs] of [...owed.entries()]) {
+  for (const [key, entry] of [...owed.entries()]) {
+    const secs = entry.secs;
     const [discordId, date] = key.split('|');
     const t = now();
     try {
@@ -112,6 +114,7 @@ async function settle() {
           discord_user_id: discordId,
           user_id: u?.id || null,
           lecture_date: date,
+          channel_id: entry.channelId || null,
           seconds: secs,
           first_seen: t - secs * 1000,
           last_seen: t,
@@ -122,8 +125,8 @@ async function settle() {
       }
       // Only now is it safe to forget. Subtract rather than delete, in case
       // the clock added more while this write was in flight.
-      const left = (owed.get(key) || 0) - secs;
-      if (left > 0) owed.set(key, left); else owed.delete(key);
+      const left = (owed.get(key)?.secs || 0) - secs;
+      if (left > 0) owed.set(key, { ...owed.get(key), secs: left }); else owed.delete(key);
     } catch (e) {
       console.error(`settle failed for ${key} (${secs}s still owed)`, e?.message || e);
     }

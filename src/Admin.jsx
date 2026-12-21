@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import AdminReports from './AdminReports';
+import AdminRegister from './AdminRegister';
 import { call, callBookings, callSettings, callInterest, callGates, uploadFile, callSubs } from './api.js';
 import { LOGO, TEACH2 } from './assets.js';
 import Profile from './Profile.jsx';
@@ -94,6 +95,7 @@ export default function Admin({ user, onLogout, onUpdated }) {
           {!manager && <T id="content" icon={<IcVideo />} label="Content" />}
           {!manager && <T id="homework" icon={<IcClipboard />} label="Homework" />}
           {owner && <T id="reports" icon={<IcClipboard />} label="Lecture Reports" />}
+          {owner && <T id="register" icon={<IcUsers />} label="Register" />}
           {!manager && <T id="journals" icon={<IcJournal />} label="Journals" />}
           {!scoped && !manager && <T id="leaderboard" icon={<IcTrophy />} label="Leaderboard" />}
           {!scoped && !manager && <T id="confluences" icon={<IcTag />} label="Confluences" />}
@@ -111,13 +113,14 @@ export default function Admin({ user, onLogout, onUpdated }) {
         </div>
       </aside>
       <main className="main">
-        <div className="topbar"><h2 style={{ textTransform: 'capitalize' }}>{tab === 'dashboard' ? 'Command Center' : tab === 'bookings' ? '1v1 Bookings' : tab === 'broker' ? 'Broker Page' : tab === 'gate' ? 'TA Model Gate' : tab === 'reports' ? 'Lecture Reports' : tab}</h2></div>
+        <div className="topbar"><h2 style={{ textTransform: 'capitalize' }}>{tab === 'dashboard' ? 'Command Center' : tab === 'bookings' ? '1v1 Bookings' : tab === 'broker' ? 'Broker Page' : tab === 'gate' ? 'TA Model Gate' : tab === 'reports' ? 'Lecture Reports' : tab === 'register' ? 'Bootcamp Register' : tab}</h2></div>
         <div className="content">
           {tab === 'dashboard' && <AdminDashboard admin={user} goTo={setTab} />}
           {tab === 'students' && <Students admin={user} />}
           {tab === 'content' && <Content admin={user} />}
           {tab === 'homework' && <HomeworkAdmin admin={user} />}
           {tab === 'reports' && owner && <AdminReports admin={user} />}
+          {tab === 'register' && owner && <AdminRegister admin={user} />}
           {tab === 'confluences' && <Confluences admin={user} />}
           {tab === 'journals' && <JournalReview admin={user} />}
           {tab === 'leaderboard' && <AdminLeaderboard admin={user} />}
