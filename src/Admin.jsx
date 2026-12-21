@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import AdminReports from './AdminReports';
 import AdminRegister from './AdminRegister';
-import { call, callBookings, callSettings, callInterest, callGates, uploadFile, callSubs } from './api.js';
+import { call, callBookings, callSettings, callInterest, callGates, uploadFile, uploadImage, callSubs } from './api.js';
 import { LOGO, TEACH2 } from './assets.js';
 import Profile from './Profile.jsx';
 import SearchBox from './SearchBox.jsx';
@@ -792,7 +792,7 @@ function HomeworkAdmin({ admin }) {
   return (
     <div>
       <div className="admin-tabs">{hwLevels.map((l) => <button key={l.level} className={level === l.level ? 'active' : ''} onClick={() => setLevel(l.level)}>{l.title}</button>)}</div>
-      <button className="mini-btn" style={{ marginBottom: 18 }} onClick={() => setModal({ title: '', body: '', due_date: null, pdf_url: '', pdf_name: '' })}>+ Add homework</button>
+      <button className="mini-btn" style={{ marginBottom: 18 }} onClick={() => setModal({ title: '', body: '', due_date: null, pdf_url: '', pdf_name: '', images: [] })}>+ Add homework</button>
       {shown.length === 0 ? <div className="empty"><div className="big serif">No homework</div><div>Add homework for {level} students.</div></div> : shown.map((h) => (
         <div className="card" key={h.id}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -813,6 +813,30 @@ function HomeworkAdmin({ admin }) {
 
 function HomeworkModal({ data, onSave, onClose }) {
   const [f, setF] = useState({ ...data, due: data.due_date ? new Date(Number(data.due_date)).toISOString().slice(0, 10) : '' });
+  const [upErr, setUpErr] = useState('');
+  const [upBusy, setUpBusy] = useState(false);
+  const picker = useRef(null);
+  const images = f.images || [];
+
+  // Pictures the students see inline with the task — a chart, the setup being
+  // asked about. Several are allowed because one screenshot rarely shows a
+  // whole idea.
+  async function addImages(files) {
+    const picked = [...files].filter((x) => x.type.startsWith('image/'));
+    if (!picked.length) return;
+    setUpBusy(true); setUpErr('');
+    try {
+      const urls = [];
+      for (const file of picked) urls.push({ url: await uploadImage(file, 'homework'), name: file.name });
+      setF((s) => ({ ...s, images: [...(s.images || []), ...urls] }));
+    } catch (e) {
+      setUpErr(String(e?.message || e));
+    } finally {
+      setUpBusy(false);
+      if (picker.current) picker.current.value = '';
+    }
+  }
+
   return (<Modal onClose={onClose} title={data.id ? 'Edit homework' : 'New homework'}>
     <div className="field"><label>Title</label><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
     <div className="field"><label>Instructions</label><textarea value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
@@ -821,8 +845,36 @@ function HomeworkModal({ data, onSave, onClose }) {
       <div className="field"><label>PDF label (optional)</label><input value={f.pdf_name || ''} onChange={(e) => setF({ ...f, pdf_name: e.target.value })} /></div>
     </div>
     <div className="field"><label>PDF link (optional)</label><input value={f.pdf_url || ''} onChange={(e) => setF({ ...f, pdf_url: e.target.value })} placeholder="https://…" /></div>
+
+    <div className="field">
+      <label>Pictures (optional)</label>
+      {upErr && <div className="notice err" style={{ marginBottom: 8 }}>{upErr}</div>}
+      {images.length > 0 && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+          {images.map((img, i) => (
+            <div key={i} style={{ position: 'relative', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden', lineHeight: 0 }}>
+              <img src={img.url} alt={img.name || ''} style={{ width: 118, height: 78, objectFit: 'cover', display: 'block' }} />
+              <button type="button" className="mini-btn bad"
+                style={{ position: 'absolute', top: 4, right: 4, padding: '2px 7px', fontSize: 11 }}
+                onClick={() => setF((s) => ({ ...s, images: (s.images || []).filter((_, n) => n !== i) }))}>
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <input ref={picker} type="file" accept="image/*" multiple style={{ display: 'none' }}
+        onChange={(e) => addImages(e.target.files)} />
+      <button type="button" className="mini-btn" disabled={upBusy} onClick={() => picker.current?.click()}>
+        {upBusy ? 'Uploading…' : images.length ? '+ Add another picture' : '+ Add picture'}
+      </button>
+      <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 6 }}>
+        Students see these with the task, and can tap to open full size.
+      </div>
+    </div>
+
     <div className="modal-actions"><button className="btn ghost" onClick={onClose}>Cancel</button>
-      <button className="btn" onClick={() => onSave({ ...f, due_date: f.due ? new Date(f.due).getTime() : null })} disabled={!f.title}>Save</button></div>
+      <button className="btn" onClick={() => { const { due, ...rest } = f; onSave({ ...rest, due_date: due ? new Date(due).getTime() : null }); }} disabled={!f.title || upBusy}>Save</button></div>
   </Modal>);
 }
 

@@ -48,6 +48,18 @@ export default function Homework({ user }) {
             <h3 style={{ marginTop: 10 }}>{hw.title}</h3>
             {hw.body && <p style={{ color: 'var(--ink-soft)', fontSize: 14, whiteSpace: 'pre-wrap', marginTop: 6 }}>{hw.body}</p>}
             {hw.pdf_url && <a className="resource-card" href={hw.pdf_url} target="_blank" rel="noreferrer"><div className="ico">PDF</div><div><div className="rn">{hw.pdf_name || 'Attached PDF'}</div><div className="rs">Tap to open</div></div></a>}
+            {(hw.images || []).length > 0 && (
+              <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+                {hw.images.map((img, i) => (
+                  <a key={i} href={img.url} target="_blank" rel="noreferrer"
+                    title={img.name || 'Open full size'}
+                    style={{ display: 'block', border: '1px solid var(--line)', borderRadius: 10, overflow: 'hidden', lineHeight: 0 }}>
+                    <img src={img.url} alt={img.name || 'Homework image'}
+                      style={{ width: 200, height: 132, objectFit: 'cover', display: 'block' }} />
+                  </a>
+                ))}
+              </div>
+            )}
             {!sub ? (
               <button className="btn" style={{ width: 'auto', padding: '10px 18px', marginTop: 14 }} onClick={() => setActive(hw)}>Submit homework</button>
             ) : (
