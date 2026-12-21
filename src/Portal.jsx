@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { DiscordGate, DiscordBanner } from './DiscordGate';
 import { call, saveSession, refreshMe, callTimed } from './api.js';
 import { FEE_OF } from './payinfo.js';
 import { BankModal } from './PayInfo.jsx';
@@ -279,6 +280,10 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
 
   const myLevels = user.levels || [];
   const inBootcamp = myLevels.some((l) => l === 'bootcamp_beginner' || l === 'bootcamp_advanced');
+  // Attendance is read from Discord voice presence, so an unlinked bootcamp
+  // student reads as absent from every lecture they actually sat through.
+  // Hold their lessons until they link. Non-bootcamp students are untouched.
+  const needsDiscord = inBootcamp && !user.discord_user_id;
   // Live Charts is still being tested — only Taaha's own account sees it.
   // Widen this (or drop it) once it is ready for students.
   const CHARTS_TESTERS = ['smctaaha@gmail.com'];
@@ -404,6 +409,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
         </div>
         <div className="content">
           <BillingNotice billing={user.billing} user={user} />
+          {needsDiscord && <DiscordBanner user={user} />}
           {view === 'dashboard' && (
             <Dashboard user={user} courses={courses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
               onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }}
@@ -431,6 +437,8 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {view === 'learn' && (
             courses.length === 0 ? (
               <div className="empty"><div className="big serif">Welcome</div><div>Your mentor hasn't assigned a stage to your account yet. You'll see your courses here once they do.</div></div>
+            ) : activeVideo && needsDiscord ? (
+              <DiscordGate user={user} onBack={() => setActiveVideo(null)} />
             ) : activeVideo ? (
               <VideoView video={activeVideo}
                 resources={(content.resources || []).filter((r) => r.section_id === activeVideo.section_id)}
