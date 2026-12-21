@@ -1,0 +1,218 @@
+/**
+ * TaahaFX bootcamp attendance bot.
+ *
+ * Takes the register from Discord voice presence: who was in the lecture room,
+ * and for how long. The portal reads pm_attendance and shows it under Admin.
+ *
+ * Three things here are deliberate:
+ *
+ * 1. Time is banked every FLUSH_MS, not only when someone leaves. A bot that
+ *    writes on leave loses the whole lecture if it restarts mid-class, which
+ *    is exactly when a deploy or a crash is most likely to bite.
+ *
+ * 2. Attendance is keyed on the Discord id, and the portal student is resolved
+ *    opportunistically. Most students are not linked yet; recording only the
+ *    linked ones would quietly lose the register for everyone else.
+ *
+ * 3. A session keeps the lecture date it STARTED on, so a class running past
+ *    midnight lands on one day instead of splitting in two.
+ *
+ * Env: DISCORD_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ */
+
+import { Client, GatewayIntentBits, Events } from 'discord.js';
+import { createClient } from '@supabase/supabase-js';
+
+const TOKEN = process.env.DISCORD_TOKEN;
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+for (const [k, v] of Object.entries({ DISCORD_TOKEN: TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY })) {
+  if (!v) { console.error(`Missing ${k}`); process.exit(1); }
+}
+
+const db = createClient(SUPABASE_URL, SERVICE_KEY);
+
+const FLUSH_MS = 60_000;        // bank time once a minute
+const CONFIG_MS = 120_000;      // re-read the room setting, so admin can change it live
+const MEMBER_SYNC_MS = 3600_000;
+const HOUR = 3600_000;
+
+// The portal runs on SAST; keep the register on the same days as everything else.
+const sastDate = (ms) => new Date(ms + 2 * HOUR).toISOString().slice(0, 10);
+const now = () => Date.now();
+
+/** channel ids that count as the lecture room; empty = every voice channel. */
+let trackedChannels = [];
+
+async function loadConfig() {
+  try {
+    const { data } = await db.from('pm_settings').select('value').eq('key', 'attendance').maybeSingle();
+    const cfg = data?.value ? JSON.parse(data.value) : {};
+    trackedChannels = Array.isArray(cfg.channel_ids) ? cfg.channel_ids.map(String) : [];
+  } catch (e) {
+    console.error('config read failed, keeping previous', e?.message || e);
+  }
+}
+
+const counts = (id) => trackedChannels.length === 0 || trackedChannels.includes(String(id));
+
+/**
+ * Who is being timed right now.
+ * discord_user_id -> { since: ms, date: 'YYYY-MM-DD', channelId }
+ */
+const live = new Map();
+
+/**
+ * Seconds measured but not yet written, keyed `discordId|date`.
+ *
+ * Measuring and writing are split on purpose. If they were one step, a write
+ * that failed on the leave event would take the student's whole lecture with
+ * it — the clock is already stopped, so nothing would ever retry it. Here the
+ * clock only ever moves time into this ledger, and the ledger is cleared only
+ * by a write that actually succeeded.
+ */
+const owed = new Map();
+
+/** Move elapsed time into the ledger. Cannot fail, does no I/O. */
+function tick(discordId, entry, stop) {
+  const t = now();
+  const secs = Math.max(0, Math.round((t - entry.since) / 1000));
+  if (stop) live.delete(discordId); else entry.since = t;
+  if (secs <= 0) return;
+  const key = `${discordId}|${entry.date}`;
+  owed.set(key, (owed.get(key) || 0) + secs);
+}
+
+/** Write the ledger out. Anything that fails stays owed and is retried. */
+async function settle() {
+  for (const [key, secs] of [...owed.entries()]) {
+    const [discordId, date] = key.split('|');
+    const t = now();
+    try {
+      const { data: existing, error: readErr } = await db.from('pm_attendance')
+        .select('id,seconds').eq('discord_user_id', discordId).eq('lecture_date', date).maybeSingle();
+      if (readErr) throw readErr;
+
+      if (existing) {
+        const { error } = await db.from('pm_attendance').update({
+          seconds: (existing.seconds || 0) + secs,
+          last_seen: t,
+          updated_at: t,
+        }).eq('id', existing.id);
+        if (error) throw error;
+      } else {
+        // First sighting this day. Attach the portal student if one already
+        // claims this Discord account; if not, the row still stands and gets
+        // picked up when the link is approved later.
+        const { data: u } = await db.from('pm_users').select('id')
+          .eq('discord_user_id', discordId).maybeSingle();
+        const { error } = await db.from('pm_attendance').insert({
+          id: 'att_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16),
+          discord_user_id: discordId,
+          user_id: u?.id || null,
+          lecture_date: date,
+          seconds: secs,
+          first_seen: t - secs * 1000,
+          last_seen: t,
+          created_at: t,
+          updated_at: t,
+        });
+        if (error) throw error;
+      }
+      // Only now is it safe to forget. Subtract rather than delete, in case
+      // the clock added more while this write was in flight.
+      const left = (owed.get(key) || 0) - secs;
+      if (left > 0) owed.set(key, left); else owed.delete(key);
+    } catch (e) {
+      console.error(`settle failed for ${key} (${secs}s still owed)`, e?.message || e);
+    }
+  }
+}
+
+async function flushAll() {
+  for (const [id, entry] of [...live.entries()]) tick(id, entry, false);
+  await settle();
+}
+
+function startTiming(discordId, channelId) {
+  if (live.has(discordId)) return;
+  live.set(discordId, { since: now(), date: sastDate(now()), channelId: String(channelId) });
+}
+
+/** Refresh the roster the admin match screen reads. */
+async function syncMembers(guild) {
+  try {
+    const members = await guild.members.fetch();
+    const rows = [...members.values()].map((m) => ({
+      discord_user_id: m.id,
+      username: m.user?.username || null,
+      display_name: m.displayName || m.user?.globalName || null,
+      is_bot: !!m.user?.bot,
+      synced_at: now(),
+    }));
+    for (let i = 0; i < rows.length; i += 200) {
+      await db.from('pm_discord_members').upsert(rows.slice(i, i + 200), { onConflict: 'discord_user_id' });
+    }
+    console.log(`synced ${rows.length} members from ${guild.name}`);
+  } catch (e) {
+    // Almost always the Server Members Intent being off in the dev portal.
+    console.error('member sync failed — is the Server Members Intent enabled?', e?.message || e);
+  }
+}
+
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMembers],
+});
+
+client.once(Events.ClientReady, async (c) => {
+  console.log(`attendance bot ready as ${c.user.tag}`);
+  await loadConfig();
+
+  // Anyone already sitting in the room when the bot starts is counted from
+  // now. A restart mid-lecture costs at most one flush interval, not the class.
+  for (const guild of c.guilds.cache.values()) {
+    for (const ch of guild.channels.cache.values()) {
+      if (!ch.isVoiceBased?.() || !counts(ch.id)) continue;
+      for (const [memberId, m] of ch.members) {
+        if (m.user?.bot) continue;
+        startTiming(memberId, ch.id);
+      }
+    }
+    await syncMembers(guild);
+    setInterval(() => syncMembers(guild), MEMBER_SYNC_MS);
+  }
+
+  setInterval(flushAll, FLUSH_MS);
+  setInterval(loadConfig, CONFIG_MS);
+});
+
+client.on(Events.VoiceStateUpdate, async (before, after) => {
+  const member = after.member || before.member;
+  if (!member || member.user?.bot) return;
+  const id = member.id;
+
+  const wasIn = before.channelId && counts(before.channelId);
+  const isIn = after.channelId && counts(after.channelId);
+
+  if (!wasIn && isIn) { startTiming(id, after.channelId); return; }
+  if (wasIn && !isIn) { const e = live.get(id); if (e) { tick(id, e, true); await settle(); } return; }
+  // Moved between two tracked rooms: keep the clock running.
+});
+
+// Bank what is owed before the process goes away, so a redeploy during a
+// lecture does not cost the minutes since the last flush.
+let closing = false;
+async function shutdown(sig) {
+  if (closing) return; closing = true;
+  console.log(`${sig} — banking open sessions`);
+  try { await flushAll(); } catch { /* best effort */ }
+  try { await client.destroy(); } catch { /* best effort */ }
+  process.exit(0);
+}
+if (!process.env.TAFX_BOT_NO_START) process.on('SIGTERM', () => shutdown('SIGTERM'));
+if (!process.env.TAFX_BOT_NO_START) process.on('SIGINT', () => shutdown('SIGINT'));
+
+if (!process.env.TAFX_BOT_NO_START) client.login(TOKEN);
+
+export const __test = { live, owed, tick, settle, sastDate };
