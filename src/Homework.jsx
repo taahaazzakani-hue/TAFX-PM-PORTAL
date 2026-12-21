@@ -43,7 +43,11 @@ export default function Homework({ user }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span className="status-tag s-approved" style={{ textTransform: 'capitalize' }}>{lvLabel(hw.level)}</span>
               {hw.due_date && <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Due {new Date(Number(hw.due_date)).toLocaleDateString()}</span>}
-              {sub && <span className="status-tag s-pending" style={{ marginLeft: 'auto' }}>Submitted</span>}
+              {sub && (
+                <span className={`status-tag ${sub.status === 'approved' ? 's-approved' : 's-pending'}`} style={{ marginLeft: 'auto' }}>
+                  {sub.status === 'approved' ? 'Marked' : sub.status === 'returned' ? 'Sent back' : 'Submitted'}
+                </span>
+              )}
             </div>
             <h3 style={{ marginTop: 10 }}>{hw.title}</h3>
             {hw.body && <p style={{ color: 'var(--ink-soft)', fontSize: 14, whiteSpace: 'pre-wrap', marginTop: 6 }}>{hw.body}</p>}
@@ -60,8 +64,22 @@ export default function Homework({ user }) {
                 ))}
               </div>
             )}
-            {!sub ? (
-              <button className="btn" style={{ width: 'auto', padding: '10px 18px', marginTop: 14 }} onClick={() => setActive(hw)}>Submit homework</button>
+            {sub && sub.status === 'returned' && (
+              <div className="notice" style={{ marginTop: 14, borderLeft: '3px solid var(--gold)' }}>
+                <b>Sent back \u2014 please redo this.</b>
+                {sub.admin_comment && <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>{sub.admin_comment}</div>}
+              </div>
+            )}
+            {sub && sub.status === 'approved' && (
+              <div className="notice info" style={{ marginTop: 14 }}>
+                <b>\u2713 Marked{sub.grade ? ` \u00b7 ${sub.grade}` : ''}</b>
+                {sub.admin_comment && <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>{sub.admin_comment}</div>}
+              </div>
+            )}
+            {!sub || sub.status === 'returned' ? (
+              <button className="btn" style={{ width: 'auto', padding: '10px 18px', marginTop: 14 }} onClick={() => setActive(hw)}>
+                {sub && sub.status === 'returned' ? 'Submit again' : 'Submit homework'}
+              </button>
             ) : (
               <div style={{ marginTop: 14, fontSize: 13, color: 'var(--ink-soft)' }}>✓ Submitted {new Date(Number(sub.submitted_at)).toLocaleDateString()}</div>
             )}

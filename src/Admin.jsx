@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import AdminReports from './AdminReports';
 import AdminRegister from './AdminRegister';
-import { call, callBookings, callSettings, callInterest, callGates, uploadFile, uploadImage, callSubs } from './api.js';
+import { call, callBookings, callSettings, callInterest, callGates, uploadFile, uploadImage, callSubs, callHwSubmit } from './api.js';
 import { LOGO, TEACH2 } from './assets.js';
 import Profile from './Profile.jsx';
 import SearchBox from './SearchBox.jsx';
@@ -806,7 +806,7 @@ function HomeworkAdmin({ admin }) {
         </div>
       ))}
       {modal && <HomeworkModal data={modal} onSave={save} onClose={() => setModal(null)} />}
-      {subs && <SubsModal data={subs} onClose={() => setSubs(null)} />}
+      {subs && <SubsModal data={subs} admin={admin} onClose={() => setSubs(null)} onGraded={() => viewSubs(subs.hw)} />}
     </div>
   );
 }
@@ -878,7 +878,7 @@ function HomeworkModal({ data, onSave, onClose }) {
   </Modal>);
 }
 
-function SubsModal({ data, onClose }) {
+function SubsModal({ data, onClose, admin, onGraded }) {
   return (<div className="modal-back" onClick={onClose}><div className="modal" onClick={(e) => e.stopPropagation()}>
     <h3 className="serif">Submissions · {data.hw.title}</h3>
     {data.list.length === 0 ? <div className="empty"><div>No submissions yet.</div></div> : data.list.map((s) => (
@@ -897,6 +897,7 @@ function SubsModal({ data, onClose }) {
           </div>
         )}
         <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 6 }}>{new Date(Number(s.submitted_at)).toLocaleString()}</div>
+        <GradeBox sub={s} admin={admin} onGraded={onGraded} />
       </div>
     ))}
     <div className="modal-actions"><button className="btn ghost" onClick={onClose}>Close</button></div>
@@ -904,6 +905,62 @@ function SubsModal({ data, onClose }) {
 }
 
 /* ---------- CONFLUENCES ---------- */
+/**
+ * Marking a submission. Sending work back is the point of this, so it is a
+ * first-class button rather than a status buried in a dropdown, and it
+ * refuses to send without feedback — "do it again" with no reason just
+ * produces the same homework twice.
+ */
+function GradeBox({ sub, admin, onGraded }) {
+  const [grade, setGrade] = useState(sub.grade || '');
+  const [comment, setComment] = useState(sub.admin_comment || '');
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+
+  const send = (status) => {
+    if (busy) return;
+    if (status === 'returned' && !comment.trim()) {
+      setErr('Say what needs redoing before sending it back.');
+      return;
+    }
+    setBusy(status); setErr('');
+    callHwSubmit('admin_grade', {
+      admin_id: admin.id, submission_id: sub.id, status, grade, comment,
+    })
+      .then(() => { setBusy(''); onGraded && onGraded(); })
+      .catch((e) => { setErr(String(e?.message || e)); setBusy(''); });
+  };
+
+  const state = sub.status || 'submitted';
+  return (
+    <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+      {state !== 'submitted' && (
+        <div style={{ fontSize: 12, marginBottom: 8, color: state === 'approved' ? 'var(--green)' : 'var(--gold)' }}>
+          {state === 'approved' ? '\u2713 Marked' : '\u21ba Sent back'}
+          {sub.grade ? ` \u00b7 ${sub.grade}` : ''}
+          {sub.admin_comment_at ? ` \u00b7 ${new Date(Number(sub.admin_comment_at)).toLocaleDateString()}` : ''}
+        </div>
+      )}
+      {err && <div className="notice err" style={{ marginBottom: 8 }}>{err}</div>}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <input value={grade} onChange={(e) => setGrade(e.target.value)} placeholder="Grade"
+          style={{ width: 96, background: 'var(--bg-2)', border: '1px solid var(--line)', color: 'var(--ink)', padding: '8px 10px', borderRadius: 8, fontSize: 13 }} />
+        <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2}
+          placeholder="Feedback the student sees\u2026"
+          style={{ flex: '1 1 240px', background: 'var(--bg-2)', border: '1px solid var(--line)', color: 'var(--ink)', padding: '8px 10px', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }} />
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 8, justifyContent: 'flex-end' }}>
+        <button className="mini-btn bad" disabled={!!busy} onClick={() => send('returned')}>
+          {busy === 'returned' ? 'Sending\u2026' : 'Send back'}
+        </button>
+        <button className="mini-btn good" disabled={!!busy} onClick={() => send('approved')}>
+          {busy === 'approved' ? 'Saving\u2026' : 'Mark as done'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Confluences({ admin }) {
   const [list, setList] = useState(null);
   const [text, setText] = useState('');
