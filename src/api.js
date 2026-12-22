@@ -136,8 +136,38 @@ export function pickImages(files) {
   return { ok, skipped, heic };
 }
 
+// iPhones shoot HEIC. It uploads happily and then no browser will render it,
+// which looks like a broken image rather than a rejected file. Try to decode
+// it and hand over a JPEG instead; if the browser cannot decode it either
+// (Chrome cannot), say so plainly rather than storing something unviewable.
+async function toViewable(file) {
+  const isHeic = /hei[cf]/i.test(file.type || '') || /\.hei[cf]$/i.test(file.name || '');
+  if (!isHeic) return file;
+
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error('decode'));
+      i.src = url;
+    });
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
+    if (!blob) throw new Error('encode');
+    return new File([blob], (file.name || 'photo').replace(/\.hei[cf]$/i, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    throw new Error('This is an iPhone HEIC photo, which browsers cannot display. On your iPhone: Settings > Camera > Formats > Most Compatible, or send it as a JPEG.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 // ── Supabase Storage upload (journal images, avatars) ──
-export async function uploadImage(file, folder = 'journal') {
+export async function uploadImage(original, folder = 'journal') {
+  const file = await toViewable(original);
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/pm-journal/${path}`, {

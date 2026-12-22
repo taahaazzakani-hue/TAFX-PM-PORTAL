@@ -822,7 +822,7 @@ function HomeworkModal({ data, onSave, onClose }) {
   // asked about. Several are allowed because one screenshot rarely shows a
   // whole idea.
   async function addImages(files) {
-    const { ok, skipped, heic } = pickImages(files);
+    const { ok, skipped } = pickImages(files);
     if (!ok.length) {
       setUpErr(skipped.length ? 'That file is not an image the portal can use.' : 'No file was chosen.');
       return;
@@ -832,8 +832,7 @@ function HomeworkModal({ data, onSave, onClose }) {
       const urls = [];
       for (const file of ok) urls.push({ url: await uploadImage(file, 'homework'), name: file.name });
       setF((s) => ({ ...s, images: [...(s.images || []), ...urls] }));
-      if (heic.length) setUpErr('Uploaded — but iPhone HEIC photos will not show a preview. Send a JPEG if students need to see it.');
-      else if (skipped.length) setUpErr(`${skipped.length} file(s) skipped — not images.`);
+      if (skipped.length) setUpErr(`${skipped.length} file(s) skipped — not images.`);
     } catch (e) {
       setUpErr(String(e?.message || e));
     } finally {

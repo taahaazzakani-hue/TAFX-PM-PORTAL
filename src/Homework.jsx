@@ -117,7 +117,7 @@ function SubmitModal({ hw, user, onClose, onDone }) {
   // Most of these tasks ask for a drawn or marked-up chart, so the picture
   // is the homework — not a nice-to-have beside it.
   async function addImages(files) {
-    const { ok, skipped, heic } = pickImages(files);
+    const { ok, skipped } = pickImages(files);
     if (!ok.length) {
       setErr(skipped.length ? 'That file is not an image we can use. Try a JPEG or PNG.' : 'No file was chosen.');
       return;
@@ -127,7 +127,7 @@ function SubmitModal({ hw, user, onClose, onDone }) {
       const added = [];
       for (const file of ok) added.push({ url: await uploadImage(file, 'homework-submissions'), name: file.name });
       setImages((s) => [...s, ...added]);
-      if (heic.length) setErr('Uploaded — but iPhone HEIC photos may not show a preview. A JPEG is safer.');
+
     } catch (e) {
       setErr('That picture could not be uploaded. ' + String(e?.message || e));
     } finally {
