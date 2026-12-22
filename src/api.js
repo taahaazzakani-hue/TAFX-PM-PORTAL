@@ -121,6 +121,21 @@ export async function refreshMe(user_id) {
   try { const d = await call('refresh_me', { user_id }); return d.user; } catch { return null; }
 }
 
+// Pick out the files worth uploading. Judging only by the MIME type the
+// browser reports silently drops iPhone HEIC photos and anything a Windows
+// picker hands over with an empty type — the button then appears to do
+// nothing at all. Fall back to the extension, and never discard every file
+// without saying so.
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif|tiff?)$/i;
+export function pickImages(files) {
+  const all = [...files];
+  const ok = all.filter((f) => (f.type || '').startsWith('image/') || IMAGE_EXT.test(f.name || ''));
+  const skipped = all.filter((f) => !ok.includes(f));
+  // HEIC uploads fine, but no browser renders it in a thumbnail.
+  const heic = ok.filter((f) => /hei[cf]/i.test(f.type || '') || /\.hei[cf]$/i.test(f.name || ''));
+  return { ok, skipped, heic };
+}
+
 // ── Supabase Storage upload (journal images, avatars) ──
 export async function uploadImage(file, folder = 'journal') {
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
@@ -130,7 +145,10 @@ export async function uploadImage(file, folder = 'journal') {
     headers: { Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' },
     body: file,
   });
-  if (!res.ok) throw new Error('Upload failed');
+  if (!res.ok) {
+    const why = await res.text().catch(() => '');
+    throw new Error(`Upload failed (${res.status})${why ? ': ' + why.slice(0, 200) : ''}`);
+  }
   return `${SUPABASE_URL}/storage/v1/object/public/pm-journal/${path}`;
 }
 
@@ -143,6 +161,9 @@ export async function uploadFile(file, folder = 'lesson-pdfs') {
     headers: { Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
     body: file,
   });
-  if (!res.ok) throw new Error('Upload failed');
+  if (!res.ok) {
+    const why = await res.text().catch(() => '');
+    throw new Error(`Upload failed (${res.status})${why ? ': ' + why.slice(0, 200) : ''}`);
+  }
   return `${SUPABASE_URL}/storage/v1/object/public/pm-journal/${path}`;
 }

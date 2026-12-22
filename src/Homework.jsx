@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { call, callGates, callHwSubmit, uploadImage } from './api';
+import { call, callGates, callHwSubmit, uploadImage, pickImages } from './api';
 
 // Keep in step with LV_LABEL in Admin.jsx. 'advanced' is the TAFX Advanced
 // Course; 'advanced2' is the final PM tier, renamed Scalping Model Mentorship.
@@ -117,13 +117,17 @@ function SubmitModal({ hw, user, onClose, onDone }) {
   // Most of these tasks ask for a drawn or marked-up chart, so the picture
   // is the homework — not a nice-to-have beside it.
   async function addImages(files) {
-    const picked = [...files].filter((x) => x.type.startsWith('image/'));
-    if (!picked.length) return;
+    const { ok, skipped, heic } = pickImages(files);
+    if (!ok.length) {
+      setErr(skipped.length ? 'That file is not an image we can use. Try a JPEG or PNG.' : 'No file was chosen.');
+      return;
+    }
     setUpBusy(true); setErr('');
     try {
       const added = [];
-      for (const file of picked) added.push({ url: await uploadImage(file, 'homework-submissions'), name: file.name });
+      for (const file of ok) added.push({ url: await uploadImage(file, 'homework-submissions'), name: file.name });
       setImages((s) => [...s, ...added]);
+      if (heic.length) setErr('Uploaded — but iPhone HEIC photos may not show a preview. A JPEG is safer.');
     } catch (e) {
       setErr('That picture could not be uploaded. ' + String(e?.message || e));
     } finally {
