@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import AdminReports from './AdminReports';
 import AdminRegister from './AdminRegister';
+import Leaderboard from './Leaderboard';
 import { call, callBookings, callSettings, callInterest, callGates, uploadFile, uploadImage, pickImages, callSubs, callHwSubmit } from './api.js';
 import { LOGO, TEACH2 } from './assets.js';
 import Profile from './Profile.jsx';
@@ -113,7 +114,7 @@ export default function Admin({ user, onLogout, onUpdated }) {
         </div>
       </aside>
       <main className="main">
-        <div className="topbar"><h2 style={{ textTransform: 'capitalize' }}>{tab === 'dashboard' ? 'Command Center' : tab === 'bookings' ? '1v1 Bookings' : tab === 'broker' ? 'Broker Page' : tab === 'gate' ? 'TA Model Gate' : tab === 'reports' ? 'Lecture Reports' : tab === 'register' ? 'Bootcamp Register' : tab}</h2></div>
+        <div className="topbar"><h2 style={{ textTransform: 'capitalize' }}>{tab === 'dashboard' ? 'Command Center' : tab === 'bookings' ? '1v1 Bookings' : tab === 'broker' ? 'Broker Page' : tab === 'gate' ? 'TA Model Gate' : tab === 'reports' ? 'Lecture Reports' : tab === 'register' ? 'Bootcamp Register' : tab === 'leaderboard' ? 'Leaderboard' : tab}</h2></div>
         <div className="content">
           {tab === 'dashboard' && <AdminDashboard admin={user} goTo={setTab} />}
           {tab === 'students' && <Students admin={user} />}
@@ -123,7 +124,7 @@ export default function Admin({ user, onLogout, onUpdated }) {
           {tab === 'register' && owner && <AdminRegister admin={user} />}
           {tab === 'confluences' && <Confluences admin={user} />}
           {tab === 'journals' && <JournalReview admin={user} />}
-          {tab === 'leaderboard' && <AdminLeaderboard admin={user} />}
+          {tab === 'leaderboard' && <LeaderboardTab user={user} />}
           {tab === 'overview' && <Overview admin={user} />}
           {tab === 'billing' && <Billing admin={user} />}
           {tab === 'bookings' && (owner || scoped) && <AdminBookings admin={user} />}
@@ -1195,6 +1196,30 @@ function ReviewCard({ e, admin, onSaved, open, onToggle }) {
 }
 
 /* ---------- ADMIN LEADERBOARD (all students combined) ---------- */
+/**
+ * The leaderboard tab.
+ *
+ * Opens on exactly what the students see — the same component they load, not
+ * a second implementation that would drift from it — with the older trading
+ * P&L boards kept behind a switch, since they answer a different question.
+ */
+function LeaderboardTab({ user }) {
+  const [which, setWhich] = useState('student');
+  return (
+    <div>
+      <div className="admin-tabs" style={{ marginBottom: 16 }}>
+        <button className={which === 'student' ? 'active' : ''} onClick={() => setWhich('student')}>
+          What students see
+        </button>
+        <button className={which === 'trading' ? 'active' : ''} onClick={() => setWhich('trading')}>
+          Trading P&L
+        </button>
+      </div>
+      {which === 'student' ? <Leaderboard user={user} /> : <AdminLeaderboard admin={user} />}
+    </div>
+  );
+}
+
 function AdminLeaderboard({ admin }) {
   const [boards, setBoards] = useState(null);
   const [view, setView] = useState('live');
