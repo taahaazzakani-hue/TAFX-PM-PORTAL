@@ -22,22 +22,29 @@ function useCountdown(target) {
   return { d, h, m, s: sec };
 }
 
+const GROUPS = [['bootcamp_beginner', 'Beginner'], ['bootcamp_advanced', 'Advanced']];
+
 export default function Leaderboard({ user }) {
-  const [board, setBoard] = useState(null);
+  const [boards, setBoards] = useState(null);
   const [period, setPeriod] = useState(null);
   const [err, setErr] = useState(null);
+  // Open on the student's own group; a mentor, who is in neither, gets
+  // Beginner and switches.
+  const [group, setGroup] = useState(
+    (user.levels || []).includes('bootcamp_advanced') ? 'bootcamp_advanced' : 'bootcamp_beginner',
+  );
   const cd = useCountdown(period?.resets_at);
 
   useEffect(() => {
     callLeaderboard('backtest_leaderboard', { user_id: user.id })
-      .then((d) => { setBoard(d.board || []); setPeriod(d.period || null); })
-      // A failure must not look like a freshly reset board, which is also
-      // empty — say so instead.
-      .catch((e) => { setErr(String(e?.message || e) || 'Could not load'); setBoard([]); });
+      .then((d) => { setBoards(d.boards || {}); setPeriod(d.period || null); })
+      // A failure must not look like an empty board — say so instead.
+      .catch((e) => { setErr(String(e?.message || e) || 'Could not load'); setBoards({}); });
   }, [user.id]);
 
-  if (!board) return <div className="spinner" />;
+  if (!boards) return <div className="spinner" />;
 
+  const board = boards[group] || [];
   const medal = (i) => `${i + 1}`;
   const me = board.find((r) => r.user_id === user.id);
   const myRank = me ? board.findIndex((r) => r.user_id === user.id) + 1 : null;
@@ -47,7 +54,7 @@ export default function Leaderboard({ user }) {
       <div className="hero-card" style={{ marginBottom: 14 }}>
         <div className="eyebrow">{period?.label || 'Bootcamp'}</div>
         <h1 style={{ fontSize: 28 }}>Bootcamp Leaderboard</h1>
-        <div className="meta">Ranked on two things only: turning up to the lecture, and filing your report afterwards. Beginner and Advanced share one board, each scored against their own group's lectures.</div>
+        <div className="meta">Homework marks come first. Lectures attended separates anyone level on marks, and reports filed separates anyone level on both. Beginner and Advanced are ranked separately.</div>
       </div>
 
       {cd && (
@@ -74,18 +81,27 @@ export default function Leaderboard({ user }) {
         </div>
       )}
 
+      <div className="admin-tabs" style={{ marginBottom: 16 }}>
+        {GROUPS.map(([id, lbl]) => (
+          <button key={id} className={group === id ? 'active' : ''} onClick={() => setGroup(id)}>
+            {lbl} ({(boards[id] || []).length})
+          </button>
+        ))}
+      </div>
+
       {me && (
         <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 16, borderColor: 'var(--gold)' }}>
           <div style={{ fontSize: 26, fontWeight: 800 }}>{medal(myRank - 1)}</div>
           <div style={{ flex: 1, minWidth: 160 }}>
             <div style={{ fontWeight: 700 }}>You’re #{myRank} of {board.length}</div>
             <div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
-              {me.attended}/{me.lectures} lecture{me.lectures !== 1 ? 's' : ''} attended · {me.reports}/{me.lectures} report{me.lectures !== 1 ? 's' : ''} filed
+              {me.marks} from {me.graded} marked homework{me.graded === 1 ? '' : 's'} · {me.attended}/{me.lectures} attended · {me.reports}/{me.lectures} reports
+              {me.pending ? ` · ${me.pending} awaiting marking` : ''}
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--gold)' }}>{me.score}</div>
-            <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>points</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--gold)' }}>{me.marks}</div>
+            <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>homework marks</div>
           </div>
         </div>
       )}
@@ -93,14 +109,14 @@ export default function Leaderboard({ user }) {
       {board.length === 0 ? (
         <div className="empty">
           <div className="big serif">Be the first</div>
-          <div>{err ? `The leaderboard could not be loaded (${err}). Refresh and try again.` : 'No bootcamp students yet.'}</div>
+          <div>{err ? `The leaderboard could not be loaded (${err}). Refresh and try again.` : 'No students in this group yet.'}</div>
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="grid">
             <thead>
               <tr>
-                <th>#</th><th>Student</th><th>Points</th><th>Group</th><th>Attended</th><th>Reports</th>
+                <th>#</th><th>Student</th><th>Homework</th><th>Attended</th><th>Reports</th>
               </tr>
             </thead>
             <tbody>
@@ -119,8 +135,10 @@ export default function Leaderboard({ user }) {
                         <span style={{ fontWeight: isMe ? 700 : 600 }}>{r.name}{isMe ? ' (you)' : ''}</span>
                       </div>
                     </td>
-                    <td style={{ fontWeight: 700, color: 'var(--gold)' }}>{r.score}</td>
-                    <td style={{ fontSize: 12, color: 'var(--ink-soft)' }}>{r.level === 'bootcamp_advanced' ? 'Advanced' : 'Beginner'}</td>
+                    <td style={{ fontWeight: 700, color: 'var(--gold)' }}>
+                      {r.marks}
+                      {r.pending ? <span style={{ fontSize: 11, color: 'var(--ink-faint)', fontWeight: 600 }}> +{r.pending} to mark</span> : null}
+                    </td>
                     <td style={{ fontWeight: 600 }}>{r.attended}/{r.lectures}</td>
                     <td style={{ fontWeight: 600, color: r.reports < r.attended ? 'var(--gold)' : undefined }}>{r.reports}/{r.lectures}</td>
                   </tr>
@@ -132,8 +150,9 @@ export default function Leaderboard({ user }) {
       )}
 
       <p style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 12, lineHeight: 1.6 }}>
-        Each lecture attended = 10 points · each lecture report filed = 10 points. Nothing else counts — not backtests, not win rate.
-        Only lectures that have already happened are counted, so missing a class you have not had yet costs you nothing. Attendance is taken from the Discord lecture room, so link your Discord or you will be marked absent for classes you sat through.
+Homework marks decide the order. Level on marks, whoever attended more lectures goes above; level on both, whoever filed more reports.
+        Submitted homework scores nothing until it is marked, and work sent back to be redone scores nothing until you resubmit it and it is marked.
+        Only lectures that have already happened are counted, so a class you have not had yet costs you nothing.
       </p>
     </div>
   );
