@@ -59,6 +59,7 @@ const blank = (year) => ({
   second_entry_tp: '',
   notes: '',
   shot_url: '',
+  files: [],
 });
 
 export default function TimedRanges({ user }) {
@@ -178,6 +179,7 @@ export default function TimedRanges({ user }) {
               dr_pips: e.dr_pips ?? '', entry_model: e.entry_model || '', entry_tf: e.entry_tf || '',
               ideal_tf: e.ideal_tf || '', rr: e.rr || '',
               entry_time: e.entry_time || '', notes: e.notes || '', shot_url: e.shot_url || '',
+              files: e.files || [],
             })}>
               <div className="tre__date">{pretty(e.trade_date)}{e.entry_time ? ` · ${e.entry_time}` : ''}{e.exit_time ? `–${e.exit_time}` : ''}</div>
               <div className="tre__mid">
@@ -284,6 +286,44 @@ function EntryModal({ user, year, kind, data, onClose, onSaved }) {
       setF((s) => ({ ...s, shot_url: url }));
     }
     catch { setMsg('That screenshot did not upload. Try again.'); }
+    finally { setUp(false); ev.target.value = ''; }
+  }
+
+  // Anything that is not the screenshot: a marked-up PDF, a second chart,
+  // the sheet a count came from.
+  async function addFiles(ev) {
+    const picked = [...(ev.target.files || [])];
+    if (!picked.length) return;
+    setUp(true);
+    try {
+      const added = [];
+      for (const file of picked) {
+        added.push({ url: await uploadFile(file, 'timed-ranges'), name: file.name });
+      }
+      setF((s) => ({ ...s, files: [...(s.files || []), ...added].slice(0, 6) }));
+    }
+    catch { setMsg('That file did not upload. Try again.'); }
+    finally { setUp(false); ev.target.value = ''; }
+  }
+
+  // Pasting a screenshot straight from the clipboard, which is how a chart
+  // grab actually arrives — nobody saves it to disk first.
+  async function onPaste(ev) {
+    const item = [...(ev.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'));
+    if (!item) return;
+    const blob = item.getAsFile();
+    if (!blob) return;
+    ev.preventDefault();
+    setUp(true); setMsg('');
+    try {
+      const named = new File([blob], `pasted-${Date.now()}.png`, { type: blob.type || 'image/png' });
+      const url = await uploadFile(named, 'timed-ranges');
+      // The screenshot slot first; after that it joins the attachments.
+      setF((s) => (s.shot_url
+        ? { ...s, files: [...(s.files || []), { url, name: named.name }].slice(0, 6) }
+        : { ...s, shot_url: url }));
+    }
+    catch { setMsg('That pasted image did not upload. Try again.'); }
     finally { setUp(false); }
   }
 
@@ -314,7 +354,7 @@ function EntryModal({ user, year, kind, data, onClose, onSaved }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal tr-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal tr-modal" onClick={(e) => e.stopPropagation()} onPaste={onPaste}>
         <h3>{f.id ? 'Edit backtest' : 'Log a backtest'}</h3>
 
         {isMulti && (
@@ -415,8 +455,20 @@ function EntryModal({ user, year, kind, data, onClose, onSaved }) {
           </>
         )}
 
-        <Picker label="Risk to reward" options={RRS} value={f.rr}
-          onChange={(v) => setF((s) => ({ ...s, rr: v }))} />
+        <div className="field">
+          <label>Risk to reward</label>
+          <div className="tr-chips">
+            {RRS.map((o) => (
+              <button type="button" key={o} className={`tr-chip${f.rr === o ? ' is-on' : ''}`}
+                onClick={() => setF((s) => ({ ...s, rr: s.rr === o ? '' : o }))}>{o}</button>
+            ))}
+          </div>
+          <input
+            value={RRS.includes(f.rr) ? '' : (f.rr || '')}
+            onChange={(e) => setF((s) => ({ ...s, rr: e.target.value }))}
+            placeholder="or type your own — 1:1.8"
+            style={{ marginTop: 8, maxWidth: 220 }} />
+        </div>
 
         <Picker label="Result" options={RESULTS} value={f.result}
           onChange={(v) => setF((s) => ({ ...s, result: v }))} />
@@ -451,6 +503,28 @@ function EntryModal({ user, year, kind, data, onClose, onSaved }) {
           <label className="btn ghost" style={{ display: 'inline-block', width: 'auto', padding: '9px 16px', cursor: 'pointer' }}>
             {up ? 'Uploading…' : (f.shot_url ? 'Replace screenshot' : '+ Attach screenshot')}
             <input type="file" accept="image/*" onChange={addShot} style={{ display: 'none' }} disabled={up} />
+          </label>
+          <div style={{ fontSize: 11.5, color: 'var(--ink-faint)', marginTop: 6 }}>
+            You can also paste a screenshot straight from the clipboard.
+          </div>
+        </div>
+
+        <div className="field">
+          <label>Other files</label>
+          {(f.files || []).length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
+              {f.files.map((x, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <a href={x.url} target="_blank" rel="noreferrer" style={{ color: 'var(--gold)' }}>{x.name || 'file'}</a>
+                  <button type="button" className="mini-btn bad" style={{ padding: '1px 7px', fontSize: 11 }}
+                    onClick={() => setF((s) => ({ ...s, files: s.files.filter((_, n) => n !== i) }))}>✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <label className="btn ghost" style={{ display: 'inline-block', width: 'auto', padding: '9px 16px', cursor: 'pointer' }}>
+            {up ? 'Uploading…' : '+ Attach a file'}
+            <input type="file" multiple onChange={addFiles} style={{ display: 'none' }} disabled={up} />
           </label>
         </div>
 
