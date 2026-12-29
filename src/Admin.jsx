@@ -24,6 +24,7 @@ const LEVELS = [
   { id: 'pm_tas', level: 'tas', title: 'TAS', full: 'TA Scalping Model' },
   { id: 'pm_bootcamp_beginner', level: 'bootcamp_beginner', title: 'BB', full: 'Beginner Bootcamp' },
   { id: 'pm_bootcamp_advanced', level: 'bootcamp_advanced', title: 'AB', full: 'Advanced Bootcamp' },
+  { id: 'pm_tbr', level: 'tbr', title: 'TBR', full: 'TA Time Based Range Model' },
 ];
 // Archived courses are deliberately absent from the content, homework and
 // dashboard lists below: they are no longer offered, so nothing new should be
@@ -39,6 +40,7 @@ const CONTENT_COURSES = [
   { id: 'pm_tas', level: 'tas', title: 'TA Scalping Model' },
   { id: 'pm_bootcamp_beginner', level: 'bootcamp_beginner', title: 'Beginner Bootcamp' },
   { id: 'pm_bootcamp_advanced', level: 'bootcamp_advanced', title: 'Advanced Bootcamp' },
+  { id: 'pm_tbr', level: 'tbr', title: 'TA Time Based Range Model' },
 ];
 // Levels that have homework (journaling levels except 1v1 which is journal-only mentorship).
 const HOMEWORK_LEVELS = [
