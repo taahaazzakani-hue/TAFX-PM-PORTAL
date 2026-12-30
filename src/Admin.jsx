@@ -903,7 +903,14 @@ function SubsModal({ data, onClose, admin, onGraded }) {
             ))}
           </div>
         )}
-        <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 6 }}>{new Date(Number(s.submitted_at)).toLocaleString()}</div>
+        <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 6 }}>
+          {new Date(Number(s.submitted_at)).toLocaleString()}
+          {s.late && (
+            <span style={{ color: 'var(--red)', fontWeight: 700, marginLeft: 8 }}>
+              LATE · auto 0
+            </span>
+          )}
+        </div>
         <GradeBox sub={s} admin={admin} onGraded={onGraded} />
       </div>
     ))}

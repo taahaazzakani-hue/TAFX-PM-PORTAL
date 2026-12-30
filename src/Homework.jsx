@@ -42,7 +42,16 @@ export default function Homework({ user }) {
           <div className="card" key={hw.id}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span className="status-tag s-approved" style={{ textTransform: 'capitalize' }}>{lvLabel(hw.level)}</span>
-              {hw.due_date && <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>Due {new Date(Number(hw.due_date)).toLocaleDateString()}</span>}
+              {hw.due_date ? (() => {
+                const over = Date.now() > Number(hw.due_date);
+                return (
+                  <span style={{ fontSize: 12, color: over ? 'var(--red)' : 'var(--ink-faint)' }}>
+                    {over ? 'Closed ' : 'Due '}
+                    {new Date(Number(hw.due_date)).toLocaleString([], {
+                      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                );
+              })() : null}
               {sub && (
                 <span className={`status-tag ${sub.status === 'approved' ? 's-approved' : 's-pending'}`} style={{ marginLeft: 'auto' }}>
                   {sub.status === 'approved' ? 'Marked' : sub.status === 'returned' ? 'Sent back' : 'Submitted'}
@@ -62,6 +71,18 @@ export default function Homework({ user }) {
                       style={{ width: 200, height: 132, objectFit: 'cover', display: 'block' }} />
                   </a>
                 ))}
+              </div>
+            )}
+            {sub && sub.late && (
+              <div className="notice" style={{ marginTop: 14, borderLeft: '3px solid var(--red)' }}>
+                <b>Submitted late — scored 0.</b>
+                <div style={{ marginTop: 4 }}>It still counts as done, and your mentor can change the mark.</div>
+              </div>
+            )}
+            {!sub && hw.due_date && Date.now() > Number(hw.due_date) && (
+              <div className="notice" style={{ marginTop: 14, borderLeft: '3px solid var(--red)' }}>
+                <b>The deadline has passed.</b>
+                <div style={{ marginTop: 4 }}>You can still submit, but it will be scored 0.</div>
               </div>
             )}
             {sub && sub.status === 'returned' && (
