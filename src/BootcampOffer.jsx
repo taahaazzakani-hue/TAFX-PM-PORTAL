@@ -11,7 +11,7 @@ import { callOffer } from './api.js';
  * without it there is no way to tell who declined from who never opened
  * the portal, and the yes list is the only reason to ask at all.
  */
-export default function BootcampOffer({ user, onOpenPM, onClose }) {
+export default function BootcampOffer({ user, onOpenPM, onClose, onAnswered }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
 
@@ -20,6 +20,7 @@ export default function BootcampOffer({ user, onOpenPM, onClose }) {
     try { await callOffer('answer', { user_id: user.id, answer: value }); }
     catch { /* the answer is a nicety; don't trap them in the box */ }
     setBusy(false);
+    onAnswered && onAnswered();
     if (value === 'yes') { setDone('yes'); } else { onClose(); }
   }
 
@@ -31,7 +32,7 @@ export default function BootcampOffer({ user, onOpenPM, onClose }) {
   ];
 
   return (
-    <div className="modal-back" onClick={onClose} style={{ zIndex: 140 }}>
+    <div className="modal-back" style={{ zIndex: 140 }}>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
         {done === 'yes' ? (
           <>

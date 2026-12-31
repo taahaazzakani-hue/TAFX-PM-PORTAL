@@ -10,7 +10,7 @@ import BootcampOffer from './BootcampOffer.jsx';
 import BootcampLocked from './BootcampLocked.jsx';
 import Bookings from './Bookings.jsx';
 import Broker from './Broker.jsx';
-import { callGates, callBookings } from './api.js';
+import { callGates, callBookings, callOffer } from './api.js';
 import Profile from './Profile.jsx';
 import RiskCalculator from './RiskCalculator.jsx';
 import Charts from './Charts.jsx';
@@ -208,6 +208,10 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   const [view, setView] = useState(() => (discordReturn ? 'profile' : 'dashboard'));
   const [activeCourse, setActiveCourse] = useState(null);
   const [offerOpen, setOfferOpen] = useState(false);
+  // null until the server has said whether this student has answered the
+  // Private Mentorship question. Unknown is treated as answered, so a slow
+  // or failed call never traps anybody behind the box.
+  const [offerAnswered, setOfferAnswered] = useState(true);
   const [activeVideo, setActiveVideo] = useState(null);
   const [watched, setWatched] = useState(new Set(initialUser.watched_videos || []));
   const [gate, setGate] = useState(null);   // content lock state for the open course
@@ -338,6 +342,25 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
     setActiveCourse(cid); setView('learn'); setActiveVideo(video || null);
   }
 
+  useEffect(() => {
+    let live = true;
+    callOffer('status', { user_id: user.id })
+      .then((d) => { if (live && d && d.show) setOfferAnswered(false); })
+      .catch(() => { /* leave the portal alone if this cannot be checked */ });
+    return () => { live = false; };
+  }, [user.id]);
+
+  // Until the question is answered, the first thing a student touches opens
+  // it instead. One answer, either way, and the portal behaves normally —
+  // a box that reappeared after it had been answered would not be a question,
+  // it would be a wall.
+  function guard(e) {
+    if (offerAnswered || offerOpen) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setOfferOpen(true);
+  }
+
   const courseSections = (content.sections || []).filter((s) => s.course_id === course?.id);
   const courseVideos = (content.videos || []).filter((v) => v.course_id === course?.id);
 
@@ -352,7 +375,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   );
 
   return (
-    <div className="shell">
+    <div className="shell" onClickCapture={guard}>
       <div className={`overlay-menu ${navOpen ? 'show' : ''}`} onClick={() => setNavOpen(false)} />
       <aside className={`sidebar ${navOpen ? 'open' : ''}`}>
         <div className="sb-head">
@@ -437,6 +460,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {needsDiscord && <DiscordBanner user={user} />}
           {offerOpen && (
             <BootcampOffer user={user}
+              onAnswered={() => setOfferAnswered(true)}
               onClose={() => setOfferOpen(false)}
               onOpenPM={() => { setOfferOpen(false); setView('pm'); setActiveVideo(null); }} />
           )}
