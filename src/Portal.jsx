@@ -6,6 +6,7 @@ import { BankModal } from './PayInfo.jsx';
 import { LOGO, TEACH1, TEACH2, TEACH3, TEACH4 } from './assets.js';
 import Journal from './Journal.jsx';
 import Homework from './Homework.jsx';
+import BootcampOffer from './BootcampOffer.jsx';
 import Bookings from './Bookings.jsx';
 import Broker from './Broker.jsx';
 import { callGates, callBookings } from './api.js';
@@ -310,7 +311,11 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   // gating those behind the ordinary stages would have left them unable to do
   // the work they have been set.
   const hasJournal = ['beginner', 'intermediate', 'advanced', 'advanced2', '1v1'].some((l) => myLevels.includes(l)) || inBootcamp;
-  const hasHomework = ['beginner', 'intermediate', 'advanced', 'advanced2'].some((l) => myLevels.includes(l)) || inBootcamp;
+  // Homework closed with the bootcamp: a bootcamp level on its own no longer
+  // opens it, though the ordinary stages keep theirs. A student who holds both
+  // still has homework through the stage, which is right — that is the course
+  // they are paying for.
+  const hasHomework = ['beginner', 'intermediate', 'advanced', 'advanced2'].some((l) => myLevels.includes(l));
   const course = courses.find((c) => c.id === activeCourse) || courses[0];
 
   const courseSections = (content.sections || []).filter((s) => s.course_id === course?.id);
@@ -410,6 +415,9 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
         <div className="content">
           <BillingNotice billing={user.billing} user={user} />
           {needsDiscord && <DiscordBanner user={user} />}
+          {inBootcamp && (
+            <BootcampOffer user={user} onOpenPM={() => { setView('pm'); setActiveVideo(null); }} />
+          )}
           {view === 'dashboard' && (
             <Dashboard user={user} courses={courses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
               onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }}
@@ -417,7 +425,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
               onGoHomework={() => { setView('homework'); setActiveVideo(null); }}
               onGoBookings={() => { setView('bookings'); setActiveVideo(null); }}
               onGoLeaderboard={() => { setView('leaderboard'); setActiveVideo(null); }}
-              hasJournal={hasJournal} />
+              hasJournal={hasJournal} hasHomework={hasHomework} />
           )}
           {view === 'pm' && (
             <PMHome user={user} courses={pmCourses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
@@ -426,7 +434,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {view === 'journal' && hasJournal && <Journal user={user} confluences={content.confluences} />}
           {view === 'leaderboard' && hasJournal && <Leaderboard user={user} />}
           {view === 'timed' && timed && <TimedRanges user={user} />}
-          {view === 'homework' && <Homework user={user} />}
+          {view === 'homework' && hasHomework && <Homework user={user} />}
           {view === 'calculator' && <RiskCalculator />}
           {view === 'charts' && canSeeCharts && <Charts user={user} />}
           {view === 'replay' && canSeeCharts && <ReplayShell user={user} canChallenge={canSeeCharts} />}
@@ -515,7 +523,7 @@ function PMHome({ user, courses, previewCourses = [], content, courseProgress, o
   );
 }
 
-function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse, onGoJournal, onGoHomework, onGoBookings, onGoLeaderboard, hasJournal }) {
+function Dashboard({ user, courses, previewCourses = [], content, courseProgress, onOpenCourse, onGoJournal, onGoHomework, onGoBookings, onGoLeaderboard, hasJournal, hasHomework }) {
   const [q, setQ] = useState('');
   const [locked, setLocked] = useState(null);
   const [buying, setBuying] = useState(null);
@@ -648,7 +656,7 @@ function Dashboard({ user, courses, previewCourses = [], content, courseProgress
         <div className="home-panels">
           {journal && <LivePerformance entries={journal} onOpen={onGoJournal} />}
           {journal && <JournalSummary entries={journal} onOpen={onGoJournal} />}
-          {homework && <HomeworkSummary data={homework} onOpen={onGoHomework} />}
+          {hasHomework && homework && <HomeworkSummary data={homework} onOpen={onGoHomework} />}
           {has1v1 && bookings && <NextSession data={bookings} onOpen={onGoBookings} />}
         </div>
       </div>
