@@ -415,9 +415,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
         <div className="content">
           <BillingNotice billing={user.billing} user={user} />
           {needsDiscord && <DiscordBanner user={user} />}
-          {inBootcamp && (
-            <BootcampOffer user={user} onOpenPM={() => { setView('pm'); setActiveVideo(null); }} />
-          )}
+          <BootcampOffer user={user} onOpenPM={() => { setView('pm'); setActiveVideo(null); }} />
           {view === 'dashboard' && (
             <Dashboard user={user} courses={courses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
               onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }}

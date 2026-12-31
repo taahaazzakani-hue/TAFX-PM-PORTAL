@@ -16,6 +16,7 @@ const REPORTS_API = `${SUPABASE_URL}/functions/v1/pm-reports`;
 const LEADERBOARD_API = `${SUPABASE_URL}/functions/v1/pm-leaderboard`;
 const ATTENDANCE_API = `${SUPABASE_URL}/functions/v1/pm-attendance`;
 const HW_SUBMIT_API = `${SUPABASE_URL}/functions/v1/pm-hw-submit`;
+const OFFER_API = `${SUPABASE_URL}/functions/v1/pm-offer`;
 
 // NOTE: Online payment gateways (PayFast/Paystack) were removed. Subscriptions
 // are paid manually by EFT to the mentor; see payinfo.js for the details shown
@@ -36,6 +37,10 @@ export async function callAttendance(action, body = {}) {
 // scope can be changed from pm_settings without redeploying pm-api.
 export async function callLeaderboard(action, body = {}) {
   return post(LEADERBOARD_API, action, body);
+}
+
+export async function callOffer(action, body = {}) {
+  return post(OFFER_API, action, body);
 }
 
 export async function call(action, body = {}) {

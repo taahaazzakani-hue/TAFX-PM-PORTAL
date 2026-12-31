@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import AdminReports from './AdminReports';
 import AdminRegister from './AdminRegister';
+import AdminOffer from './AdminOffer.jsx';
 import Leaderboard from './Leaderboard';
 import { call, callBookings, callSettings, callInterest, callGates, uploadFile, uploadImage, pickImages, callSubs, callHwSubmit } from './api.js';
 import { LOGO, TEACH2 } from './assets.js';
@@ -99,6 +100,7 @@ export default function Admin({ user, onLogout, onUpdated }) {
           {!manager && <T id="homework" icon={<IcClipboard />} label="Homework" />}
           {owner && <T id="reports" icon={<IcClipboard />} label="Lecture Reports" />}
           {owner && <T id="register" icon={<IcUsers />} label="Register" />}
+          {owner && <T id="offer" icon={<IcUsers />} label="PM Interest" />}
           {!manager && <T id="journals" icon={<IcJournal />} label="Journals" />}
           {!scoped && !manager && <T id="leaderboard" icon={<IcTrophy />} label="Leaderboard" />}
           {!scoped && !manager && <T id="confluences" icon={<IcTag />} label="Confluences" />}
@@ -116,7 +118,7 @@ export default function Admin({ user, onLogout, onUpdated }) {
         </div>
       </aside>
       <main className="main">
-        <div className="topbar"><h2 style={{ textTransform: 'capitalize' }}>{tab === 'dashboard' ? 'Command Center' : tab === 'bookings' ? '1v1 Bookings' : tab === 'broker' ? 'Broker Page' : tab === 'gate' ? 'TA Model Gate' : tab === 'reports' ? 'Lecture Reports' : tab === 'register' ? 'Bootcamp Register' : tab === 'leaderboard' ? 'Leaderboard' : tab}</h2></div>
+        <div className="topbar"><h2 style={{ textTransform: 'capitalize' }}>{tab === 'dashboard' ? 'Command Center' : tab === 'bookings' ? '1v1 Bookings' : tab === 'broker' ? 'Broker Page' : tab === 'gate' ? 'TA Model Gate' : tab === 'reports' ? 'Lecture Reports' : tab === 'register' ? 'Bootcamp Register' : tab === 'offer' ? 'Private Mentorship Interest' : tab === 'leaderboard' ? 'Leaderboard' : tab}</h2></div>
         <div className="content">
           {tab === 'dashboard' && <AdminDashboard admin={user} goTo={setTab} />}
           {tab === 'students' && <Students admin={user} />}
@@ -124,6 +126,7 @@ export default function Admin({ user, onLogout, onUpdated }) {
           {tab === 'homework' && <HomeworkAdmin admin={user} />}
           {tab === 'reports' && owner && <AdminReports admin={user} />}
           {tab === 'register' && owner && <AdminRegister admin={user} />}
+          {tab === 'offer' && owner && <AdminOffer admin={user} />}
           {tab === 'confluences' && <Confluences admin={user} />}
           {tab === 'journals' && <JournalReview admin={user} />}
           {tab === 'leaderboard' && <LeaderboardTab user={user} />}
