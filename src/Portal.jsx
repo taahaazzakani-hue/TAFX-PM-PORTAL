@@ -286,6 +286,14 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
       .then(setGate).catch(() => setGate(null));
   }, [gateLevel]);
 
+  useEffect(() => {
+    let live = true;
+    callOffer('status', { user_id: user.id })
+      .then((d) => { if (live && d && d.show) setOfferAnswered(false); })
+      .catch(() => { /* leave the portal alone if this cannot be checked */ });
+    return () => { live = false; };
+  }, [user.id]);
+
   if (!content) return <WorkspaceLoading />;
 
   const myLevels = user.levels || [];
@@ -341,14 +349,6 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
     if (isBootcampCourse(target)) { setOfferOpen(true); return; }
     setActiveCourse(cid); setView('learn'); setActiveVideo(video || null);
   }
-
-  useEffect(() => {
-    let live = true;
-    callOffer('status', { user_id: user.id })
-      .then((d) => { if (live && d && d.show) setOfferAnswered(false); })
-      .catch(() => { /* leave the portal alone if this cannot be checked */ });
-    return () => { live = false; };
-  }, [user.id]);
 
   // Until the question is answered, the first thing a student touches opens
   // it instead. One answer, either way, and the portal behaves normally —
