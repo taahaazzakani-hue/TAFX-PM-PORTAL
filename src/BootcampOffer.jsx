@@ -20,8 +20,9 @@ export default function BootcampOffer({ user, onOpenPM, onClose, onAnswered }) {
     try { await callOffer('answer', { user_id: user.id, answer: value }); }
     catch { /* the answer is a nicety; don't trap them in the box */ }
     setBusy(false);
-    onAnswered && onAnswered();
-    if (value === 'yes') { setDone('yes'); } else { onClose(); }
+    // A no is recorded but does not settle the question: only a yes stops
+    // the portal asking again.
+    if (value === 'yes') { onAnswered && onAnswered(); setDone('yes'); } else { onClose(); }
   }
 
   const points = [

@@ -289,7 +289,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   useEffect(() => {
     let live = true;
     callOffer('status', { user_id: user.id })
-      .then((d) => { if (live && d && d.show) setOfferAnswered(false); })
+      .then((d) => { if (live && d && d.answer !== 'yes' && d.paying !== true) setOfferAnswered(false); })
       .catch(() => { /* leave the portal alone if this cannot be checked */ });
     return () => { live = false; };
   }, [user.id]);
@@ -350,10 +350,10 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
     setActiveCourse(cid); setView('learn'); setActiveVideo(video || null);
   }
 
-  // Until the question is answered, the first thing a student touches opens
-  // it instead. One answer, either way, and the portal behaves normally —
-  // a box that reappeared after it had been answered would not be a question,
-  // it would be a wall.
+  // Until a student says yes, the next thing they touch opens the question
+  // again. Saying no closes it for that click and nothing more, which is the
+  // behaviour asked for: keep asking until they are in. Students who are
+  // already paying never reach this at all.
   function guard(e) {
     if (offerAnswered || offerOpen) return;
     e.preventDefault();
