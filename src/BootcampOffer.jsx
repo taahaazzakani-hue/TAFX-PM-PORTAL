@@ -1,39 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { callOffer } from './api.js';
 
 /**
- * The offer put to every student once the bootcamp has finished.
- *
- * Whether to show it is decided by the server, not the browser: a student
- * who answers on their phone is not asked again on a laptop, and clearing
- * site data does not reset the question.
+ * The offer put to a student when they reach for a bootcamp course now that
+ * the bootcamp has finished. It stands in front of the lessons every time,
+ * rather than greeting them at sign-in, so it is an answer to what they were
+ * trying to do instead of an advert on the way in.
  *
  * Both answers are recorded. "Not for now" is as useful to know as yes —
  * without it there is no way to tell who declined from who never opened
  * the portal, and the yes list is the only reason to ask at all.
  */
-export default function BootcampOffer({ user, onOpenPM }) {
-  const [open, setOpen] = useState(false);
+export default function BootcampOffer({ user, onOpenPM, onClose }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
-
-  useEffect(() => {
-    let live = true;
-    callOffer('status', { user_id: user.id })
-      .then((d) => { if (live && d && d.show) setOpen(true); })
-      .catch(() => { /* never block the portal over an offer */ });
-    return () => { live = false; };
-  }, [user.id]);
 
   async function answer(value) {
     setBusy(true);
     try { await callOffer('answer', { user_id: user.id, answer: value }); }
     catch { /* the answer is a nicety; don't trap them in the box */ }
     setBusy(false);
-    if (value === 'yes') { setDone('yes'); } else { setOpen(false); }
+    if (value === 'yes') { setDone('yes'); } else { onClose(); }
   }
-
-  if (!open) return null;
 
   const points = [
     ['Daily classes', 'Monday to Friday, every week — not two weeks and done.'],
@@ -43,7 +31,7 @@ export default function BootcampOffer({ user, onOpenPM }) {
   ];
 
   return (
-    <div className="modal-back" style={{ zIndex: 140 }}>
+    <div className="modal-back" onClick={onClose} style={{ zIndex: 140 }}>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
         {done === 'yes' ? (
           <>
@@ -53,8 +41,8 @@ export default function BootcampOffer({ user, onOpenPM }) {
               look through what it covers.
             </p>
             <div className="modal-actions" style={{ marginTop: 22 }}>
-              <button className="btn ghost" onClick={() => setOpen(false)}>Close</button>
-              <button className="btn" onClick={() => { setOpen(false); onOpenPM(); }}>See Private Mentorship</button>
+              <button className="btn ghost" onClick={onClose}>Close</button>
+              <button className="btn" onClick={onOpenPM}>See Private Mentorship</button>
             </div>
           </>
         ) : (

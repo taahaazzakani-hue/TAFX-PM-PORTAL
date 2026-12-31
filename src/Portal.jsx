@@ -7,6 +7,7 @@ import { LOGO, TEACH1, TEACH2, TEACH3, TEACH4 } from './assets.js';
 import Journal from './Journal.jsx';
 import Homework from './Homework.jsx';
 import BootcampOffer from './BootcampOffer.jsx';
+import BootcampLocked from './BootcampLocked.jsx';
 import Bookings from './Bookings.jsx';
 import Broker from './Broker.jsx';
 import { callGates, callBookings } from './api.js';
@@ -206,6 +207,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   const [discordReturn] = useState(readDiscordReturn);
   const [view, setView] = useState(() => (discordReturn ? 'profile' : 'dashboard'));
   const [activeCourse, setActiveCourse] = useState(null);
+  const [offerOpen, setOfferOpen] = useState(false);
   const [activeVideo, setActiveVideo] = useState(null);
   const [watched, setWatched] = useState(new Set(initialUser.watched_videos || []));
   const [gate, setGate] = useState(null);   // content lock state for the open course
@@ -220,7 +222,8 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
     call('get_content').then((d) => {
       setContent(d);
       const accessible = (d.courses || []).filter((c) => (user.levels || []).includes(c.level));
-      setActiveCourse((accessible[0] || d.courses?.[0])?.id || null);
+      const open = accessible.filter((c) => !['bootcamp_beginner', 'bootcamp_advanced'].includes(c.level));
+      setActiveCourse((open[0] || accessible[0] || d.courses?.[0])?.id || null);
     }).catch(() => setContent({ courses: [], sections: [], videos: [], resources: [], confluences: [] }));
     refreshMe(user.id).then((u) => { if (u) { const merged = { ...user, ...u }; setUser(merged); saveSession(merged); } });
 
@@ -281,6 +284,11 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
 
   const myLevels = user.levels || [];
   const inBootcamp = myLevels.some((l) => l === 'bootcamp_beginner' || l === 'bootcamp_advanced');
+  // The bootcamp has finished: its courses stay listed, so a student can see
+  // what they did, but the lessons are closed and the offer stands in their
+  // place. Locking by course level rather than by user keeps it true for
+  // anyone who is given a bootcamp level later.
+  const isBootcampCourse = (c) => !!c && ['bootcamp_beginner', 'bootcamp_advanced'].includes(c.level);
   // Attendance is read from Discord voice presence, so an unlinked bootcamp
   // student reads as absent from every lecture they actually sat through.
   // Hold their lessons until they link. Non-bootcamp students are untouched.
@@ -318,6 +326,12 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
   const hasHomework = ['beginner', 'intermediate', 'advanced', 'advanced2'].some((l) => myLevels.includes(l));
   const course = courses.find((c) => c.id === activeCourse) || courses[0];
 
+  function openCourse(cid, video) {
+    const target = courses.find((c) => c.id === cid);
+    if (isBootcampCourse(target)) { setOfferOpen(true); return; }
+    setActiveCourse(cid); setView('learn'); setActiveVideo(video || null);
+  }
+
   const courseSections = (content.sections || []).filter((s) => s.course_id === course?.id);
   const courseVideos = (content.videos || []).filter((v) => v.course_id === course?.id);
 
@@ -347,7 +361,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {originalCourse && (
             <div className="nav-course">
               <div className={`row ${view === 'learn' && activeCourse === originalCourse.id ? 'active' : ''}`}
-                onClick={() => { setView('learn'); setActiveCourse(originalCourse.id); setActiveVideo(null); setNavOpen(false); }}>
+                onClick={() => { openCourse(originalCourse.id); setNavOpen(false); }}>
                 <IcBook /> {originalCourse.title}
                 <span className="prog-mini">{courseProgress(originalCourse.id)}%</span>
               </div>
@@ -377,7 +391,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
               {pmCourses.map((c) => (
                 <div key={c.id} className="nav-course">
                   <div className={`row lv-${c.level} ${view === 'learn' && activeCourse === c.id ? 'active' : ''}`}
-                    onClick={() => { setView('learn'); setActiveCourse(c.id); setActiveVideo(null); setNavOpen(false); }}>
+                    onClick={() => { openCourse(c.id); setNavOpen(false); }}>
                     <span className={`stage-dot dot-${c.level}`} />{c.title}
                     <span className="prog-mini">{courseProgress(c.id)}%</span>
                   </div>
@@ -415,10 +429,14 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
         <div className="content">
           <BillingNotice billing={user.billing} user={user} />
           {needsDiscord && <DiscordBanner user={user} />}
-          <BootcampOffer user={user} onOpenPM={() => { setView('pm'); setActiveVideo(null); }} />
+          {offerOpen && (
+            <BootcampOffer user={user}
+              onClose={() => setOfferOpen(false)}
+              onOpenPM={() => { setOfferOpen(false); setView('pm'); setActiveVideo(null); }} />
+          )}
           {view === 'dashboard' && (
             <Dashboard user={user} courses={courses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
-              onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }}
+              onOpenCourse={openCourse}
               onGoJournal={() => { setView('journal'); setActiveVideo(null); }}
               onGoHomework={() => { setView('homework'); setActiveVideo(null); }}
               onGoBookings={() => { setView('bookings'); setActiveVideo(null); }}
@@ -427,7 +445,7 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           )}
           {view === 'pm' && (
             <PMHome user={user} courses={pmCourses} previewCourses={previewCourses} content={content} courseProgress={courseProgress}
-              onOpenCourse={(cid, video) => { setActiveCourse(cid); setView('learn'); setActiveVideo(video || null); }} />
+              onOpenCourse={openCourse} />
           )}
           {view === 'journal' && hasJournal && <Journal user={user} confluences={content.confluences} />}
           {view === 'leaderboard' && hasJournal && <Leaderboard user={user} />}
@@ -443,6 +461,8 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
           {view === 'learn' && (
             courses.length === 0 ? (
               <div className="empty"><div className="big serif">Welcome</div><div>Your mentor hasn't assigned a stage to your account yet. You'll see your courses here once they do.</div></div>
+            ) : isBootcampCourse(course) ? (
+              <BootcampLocked onOpen={() => setOfferOpen(true)} />
             ) : activeVideo && needsDiscord ? (
               <DiscordGate user={user} onBack={() => setActiveVideo(null)} />
             ) : activeVideo ? (
