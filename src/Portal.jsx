@@ -222,7 +222,9 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
     call('get_content').then((d) => {
       setContent(d);
       const accessible = (d.courses || []).filter((c) => (user.levels || []).includes(c.level));
-      const open = accessible.filter((c) => !['bootcamp_beginner', 'bootcamp_advanced'].includes(c.level));
+      const mentee = (d.user?.levels || []).some((l) => ['beginner', 'intermediate', 'advanced', 'advanced2', '1v1'].includes(l));
+      const open = mentee ? accessible
+        : accessible.filter((c) => !['bootcamp_beginner', 'bootcamp_advanced'].includes(c.level));
       setActiveCourse((open[0] || accessible[0] || d.courses?.[0])?.id || null);
     }).catch(() => setContent({ courses: [], sections: [], videos: [], resources: [], confluences: [] }));
     refreshMe(user.id).then((u) => { if (u) { const merged = { ...user, ...u }; setUser(merged); saveSession(merged); } });
@@ -284,11 +286,15 @@ export default function Portal({ user: initialUser, onLogout, onUpdated }) {
 
   const myLevels = user.levels || [];
   const inBootcamp = myLevels.some((l) => l === 'bootcamp_beginner' || l === 'bootcamp_advanced');
-  // The bootcamp has finished: its courses stay listed, so a student can see
-  // what they did, but the lessons are closed and the offer stands in their
-  // place. Locking by course level rather than by user keeps it true for
-  // anyone who is given a bootcamp level later.
-  const isBootcampCourse = (c) => !!c && ['bootcamp_beginner', 'bootcamp_advanced'].includes(c.level);
+  // The bootcamp has finished, and both its courses are now part of what a
+  // private mentee gets. A mentee keeps the lessons; everyone else meets the
+  // offer in their place. Judged on the course's level and the viewer's
+  // stage rather than on who sat the bootcamp, so it stays right for anyone
+  // added later.
+  const PM_LEVELS = ['beginner', 'intermediate', 'advanced', 'advanced2', '1v1'];
+  const isPrivateMentee = myLevels.some((l) => PM_LEVELS.includes(l));
+  const isBootcampCourse = (c) =>
+    !!c && ['bootcamp_beginner', 'bootcamp_advanced'].includes(c.level) && !isPrivateMentee;
   // Attendance is read from Discord voice presence, so an unlinked bootcamp
   // student reads as absent from every lecture they actually sat through.
   // Hold their lessons until they link. Non-bootcamp students are untouched.
