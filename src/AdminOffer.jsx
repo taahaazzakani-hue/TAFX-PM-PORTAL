@@ -9,6 +9,41 @@ import { callOffer } from './api.js';
  * student who said no from one who has not opened the portal yet.
  */
 
+/**
+ * A phone number as WhatsApp wants it: digits only, country code included.
+ *
+ * The numbers students typed are a mix of +27…, local 0…, and a few from
+ * outside South Africa. A bare 0-prefixed 10-digit number is South African,
+ * so it gets 27. Anything that is not plausibly a number at all — the row
+ * where somebody typed their email into the phone box — returns null and
+ * shows no button rather than opening a broken chat.
+ */
+function waNumber(raw) {
+  const s = String(raw || '').trim();
+  if (!s || s.includes('@')) return null;
+  let d = s.replace(/[^\d]/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (!s.startsWith('+') && d.length === 10 && d.startsWith('0')) d = '27' + d.slice(1);
+  else if (!s.startsWith('+') && d.length === 9) d = '27' + d;
+  return d.length >= 8 && d.length <= 15 ? d : null;
+}
+
+/** The opening message, with their first name in it. */
+function waMessage(name) {
+  const first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  return [
+    `Hi ${first}, hope you're well \u2014 it's Taaha from TaahaFX.`,
+    '',
+    'You were part of the December bootcamp, and going on how you worked through it, '
+      + "you're one of the people I'd like to bring into Private Mentorship.",
+    '',
+    "That's daily classes Monday to Friday, both London and New York sessions, and more "
+      + 'than one entry model \u2014 the step up from what the bootcamp covered.',
+    '',
+    'Is that still something you want to do?',
+  ].join('\n');
+}
+
 function initials(name) {
   return String(name || '?').trim().split(/\s+/).slice(0, 2)
     .map((w) => w[0]).join('').toUpperCase();
@@ -102,6 +137,29 @@ export default function AdminOffer({ admin }) {
               <div style={{ flexShrink: 0, fontSize: 12, color: 'var(--ink-faint)', whiteSpace: 'nowrap' }}>
                 {when(r.answered_at)}
               </div>
+
+              {waNumber(r.phone) ? (
+                <a
+                  href={`https://web.whatsapp.com/send?phone=${waNumber(r.phone)}&text=${encodeURIComponent(waMessage(r.name))}`}
+                  target="_blank" rel="noreferrer"
+                  title={`Message ${r.name} on WhatsApp`}
+                  style={{
+                    flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 7,
+                    padding: '8px 13px', borderRadius: 8, textDecoration: 'none',
+                    border: '1px solid #1f7a4d', background: 'rgba(37,211,102,0.10)',
+                    color: '#25d366', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
+                  }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.7 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5 0-.2 0-.4 0-.5 0-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.4.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.4z"/>
+                    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/>
+                  </svg>
+                  WhatsApp
+                </a>
+              ) : (
+                <span style={{ flexShrink: 0, fontSize: 12, color: 'var(--ink-faint)', fontStyle: 'italic' }}>
+                  no number
+                </span>
+              )}
             </div>
           ))}
         </div>
